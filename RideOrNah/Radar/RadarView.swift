@@ -220,6 +220,7 @@ struct RadarView: View {
             if let note = area.note { Text(note).foregroundStyle(Theme.inkSecondary) }
             Text("Tap an area on the map to see its reasons.").font(.footnote).foregroundStyle(Theme.inkTertiary)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("radar.reasons")
     }
 }

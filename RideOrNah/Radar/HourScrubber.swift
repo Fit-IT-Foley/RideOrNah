@@ -17,7 +17,7 @@ struct HourScrubber: View {
     let trackY: CGFloat = 76
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
             GeometryReader { proxy in
                 let width = proxy.size.width
                 ZStack(alignment: .topLeading) {

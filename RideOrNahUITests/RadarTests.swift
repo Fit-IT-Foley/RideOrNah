@@ -29,9 +29,14 @@ final class RadarTests: XCTestCase {
         return hour
     }
 
+    /// Taps the hour on the strip. The strip runs from 8 AM to 11 PM (16 hours), with the first
+    /// and last bars 14 pt in from the edges, as `HourScrubber` lays them out.
     @MainActor
-    private func move(_ hour: XCUIElement, by steps: Int) {
-        for _ in 0..<steps { hour.increment() }
+    private func select(_ hour: Int, on scrubber: XCUIElement) {
+        let frame = scrubber.frame
+        let step = (frame.width - 28) / 15
+        let x = 14 + CGFloat(hour - 8) * step
+        scrubber.coordinate(withNormalizedOffset: CGVector(dx: x / frame.width, dy: 40 / frame.height)).tap()
     }
 
     // Scenario: ride-radar: Opening the Radar tab
@@ -53,10 +58,22 @@ final class RadarTests: XCTestCase {
         let app = try launch(scenario: "westEveningFront")
         let hour = openRadar(app)
         XCTAssertTrue(app.buttons["radar.area.w"].label.hasPrefix("West, 8 AM: Ride"))
-        move(hour, by: 9)
+        select(17, on: hour)
         XCTAssertTrue((hour.value as? String)?.hasPrefix("5 PM") == true)
         XCTAssertTrue(app.buttons["radar.area.w"].label.hasPrefix("West, 5 PM: Nah"))
         XCTAssertTrue(app.buttons["radar.area.e"].label.hasPrefix("East, 5 PM: Ride"))
+        keepScreenshot(of: app, named: "Radar at 5 PM, map")
+        app.scrollViews["radar.screen"].swipeUp()
+        keepScreenshot(of: app, named: "Radar at 5 PM, timeline and reasons")
+    }
+
+    /// Kept in the result bundle, and exported by CI, to compare with the canvas's Radar boards.
+    @MainActor
+    private func keepScreenshot(of app: XCUIApplication, named name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
     }
 
     // Scenario: ride-radar: Area read aloud
@@ -64,7 +81,7 @@ final class RadarTests: XCTestCase {
     func testAreaReadsItsDirectionHourVerdictAndReason() throws {
         let app = try launch(scenario: "westEveningFront")
         let hour = openRadar(app)
-        move(hour, by: 10)
+        select(18, on: hour)
         let northwest = app.buttons["radar.area.nw"].label
         XCTAssertTrue(northwest.hasPrefix("Northwest, 6 PM: Nah"), northwest)
         XCTAssertTrue(northwest.contains("Rain"), northwest)

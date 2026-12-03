@@ -1,6 +1,6 @@
 # Design system
 
-The source is the "Ride or Nah" page of the design canvas: https://claude.ai/artifact/ErZgTar5mNffaSuyjv57q2 (boards Today — Nah, Today — Ride, Next 7 days, Day detail, Notification settings, Daily notifications). The canvas's "Vespa or No Thank You" page is a separate design and never feeds this app. Share and Messages boards are marked "not in spec yet" and aren't built.
+The source is the "Ride or Nah" page of the design canvas: https://claude.ai/artifact/ErZgTar5mNffaSuyjv57q2 (boards Today — Nah, Today — Ride, Next 7 days, Day detail, Notification settings, Daily notifications, and in the "Radar — where and when to ride" row: Radar — today, Radar map — 100 mi (17 areas) and Local, Radar — missing data, and tomorrow). The canvas's "Vespa or No Thank You" page is a separate design and never feeds this app. Share and Messages boards are marked "not in spec yet" and aren't built.
 
 Tokens live in `RideOrNah/DesignSystem/Theme.swift`. Screens use them and never hard-code colors or fonts.
 
@@ -51,7 +51,16 @@ Everything uses Dynamic Type text styles scaled from these sizes, so the largest
 - **Severity tag:** "HARD" is filled `nah`, "SOFT" is a white outline.
 - **Card:** a 26 pt radius `card`, holding a section label (condensed caps, tracked).
 - **Primary button:** an accent capsule, 44 pt or taller, black text. Secondary is an outline capsule.
-- **Tab bar:** Today, Week, Alerts, with stroke icons.
+- **Tab bar:** Today, Week, Radar, Alerts, with stroke icons. Radar uses the `scope` SF Symbol, the closest to the canvas's ring-and-sweep icon; the radius chip shares it, since both are about the ride radius.
 - **Attribution footer:** the Apple Weather mark plus "Weather data sources", on every weather screen.
+
+## Radar
+
+The Radar boards draw the ride radius on a dark Apple Maps map, split into one area per forecast point, with an hour timeline under it.
+
+- **Areas:** `Theme.areaFill`, `areaEdge` and `areaEdgeStyle`. Ride is accent at 34% with an accent edge. Nah is `nah` at 30%. Unknown has no fill and a dashed white edge. Maybe is the one change from the canvas: map overlays take a plain fill, so it's a light accent fill (12%) with a 1.5 pt accent edge instead of hatching. Its pill says MAYBE, so color is never the only signal. The selected area has a 2.5 pt `ink` outline.
+- **Area buttons:** a compact verdict pill (`VerdictPill(compact: true)`, 18 pt, on a dark backing) under the direction (HERE, N, NE…). The direction hides when the ring is under 110 pt on screen, so labels don't crowd when zoomed out. Each button reads as its area, the hour, the verdict and its reasons.
+- **Hour strip:** one bar per hour, 6 pt tall plus up to 34 pt for its share of Ride areas, the selected bar at full strength and the rest at 42%. Accent ticks mark ride-window hours, `Theme.darkHours` shades before sunrise and after sunset from the exact minute, and a 28 pt `ink` thumb with an accent ring sits on the selected hour. VoiceOver hears it as a slider that says each hour, its notes and its Ride count.
+- **Clear line:** the hour as a section label, then "Clear to the …" in condensed bold with the directions in accent.
 
 Screens the canvas doesn't draw (first-run setup, settings, profiles, locations, paywall, widgets, watch) use the same tokens and components.

@@ -9,7 +9,6 @@ struct TodayView: View {
     @Environment(ForecastController.self) private var forecast
     @Binding var tab: AppTab
     @State private var showsSettings = false
-    @State private var picker: Picker?
     @ScaledMetric(relativeTo: .largeTitle) private var verdictSize = 150
 
     enum Picker: String, Identifiable {
@@ -21,7 +20,9 @@ struct TodayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                if let preferences = model.preferences { chips(preferences) }
+                if let preferences = model.preferences {
+                    PlaceChips(preferences: preferences, identifierPrefix: "today")
+                }
                 AddedRideNotices()
                 if forecast.isLocked {
                     LockedCard(title: "Today's call")
@@ -62,10 +63,6 @@ struct TodayView: View {
         .background(Theme.ground)
         .accessibilityIdentifier("today.screen")
         .sheet(isPresented: $showsSettings) { SettingsView() }
-        .sheet(item: $picker) { picker in
-            ChoicePicker(kind: picker)
-                .presentationDetents([.medium, .large])
-        }
         .overlay(alignment: .top) {
             if let message = forecast.message {
                 Text(message)
@@ -100,30 +97,6 @@ struct TodayView: View {
             }
             .accessibilityLabel("Settings")
             .accessibilityIdentifier("root.settings")
-        }
-    }
-
-    func chips(_ preferences: Preferences) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                Chip(
-                    systemImage: "person.fill", title: preferences.activeProfile.name,
-                    accessibilityLabel: "Profile: \(preferences.activeProfile.name). Change profile"
-                ) { picker = .profile }
-                .accessibilityIdentifier("today.profileChip")
-                Chip(
-                    systemImage: "mappin", title: forecast.place?.name ?? "Add a place",
-                    accessibilityLabel: "Location: \(forecast.place?.name ?? "none"). Change location"
-                ) { picker = .place }
-                .accessibilityIdentifier("today.placeChip")
-                Chip(
-                    systemImage: "scope", title: radiusLabel,
-                    accessibilityLabel: "Radius today: \(radiusLabel). Change radius"
-                ) {
-                    picker = .radius
-                }
-                .accessibilityIdentifier("today.radiusChip")
-            }
         }
     }
 

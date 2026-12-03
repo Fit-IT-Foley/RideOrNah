@@ -41,5 +41,11 @@ struct ReadmeExampleTests {
         #expect(breach.range == DateInterval(start: monday.addingTimeInterval(2 * 3600), duration: 3600))
         #expect(breach.positions == [.ring(.w, .outer)])
         #expect(today.clearDirections == [])
+
+        let eight = monday.addingTimeInterval(2 * 3600)
+        let grid = VerdictEngine.pointHours([eight], in: input)
+        #expect(grid.point(.ring(.w, .outer), at: eight)?.verdict == .maybe)
+        #expect(grid.point(.ring(.w, .outer), at: eight)?.breaches.map(\.factor) == [.gusts])
+        #expect(grid.point(.center, at: eight)?.verdict == .ride)
     }
 }

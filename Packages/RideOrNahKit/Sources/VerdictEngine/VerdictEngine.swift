@@ -12,6 +12,13 @@ public enum VerdictEngine {
     public static func evaluate(range: DateInterval, in input: EvaluationInput) -> RangeEvaluation {
         Evaluator(input).evaluate(range: range)
     }
+
+    /// Each hour in `hours` (hour starts) at every sample point on its own, with the same rules as
+    /// ride windows. Ride windows and daylight don't limit which hours can be asked for. An hour
+    /// today expires with today's forecast; an hour on a later day with the later-days limit.
+    public static func pointHours(_ hours: [Date], in input: EvaluationInput) -> PointHourGrid {
+        Evaluator(input).pointHours(hours)
+    }
 }
 
 /// Findings for a set of hours across every sample point.
@@ -179,6 +186,33 @@ struct Evaluator {
             range: range, verdict: verdict, unknownReason: reason, breaches: merge(result.findings),
             coverage: missing.isEmpty ? .full : .partial(missing: missing),
             notChecked: result.notChecked.sorted(), partiallyChecked: result.partiallyChecked.sorted())
+    }
+
+    // MARK: Point hours
+
+    func pointHours(_ hours: [Date]) -> PointHourGrid {
+        let result = evaluate(hours: hours)
+        let findings = Dictionary(grouping: result.findings) { HourPosition(hour: $0.hour, position: $0.position) }
+        let rows = hours.map { hour in
+            let isToday = calendar.isDate(hour, inSameDayAs: input.now)
+            let isExpired = if case .expired = freshness(isToday: isToday) { true } else { false }
+            return positions.map { position in
+                let own = findings[HourPosition(hour: hour, position: position)] ?? []
+                if isExpired {
+                    return PointHour(
+                        hour: hour, position: position, verdict: .unknown, unknownReason: .forecastTooOld,
+                        breaches: [])
+                }
+                let verdict = HoursResult(findings: own, missing: result.missing)
+                    .verdict(for: [position], hours: [hour])
+                return PointHour(
+                    hour: hour, position: position, verdict: verdict,
+                    unknownReason: verdict == .unknown ? .missingData : nil, breaches: merge(own))
+            }
+        }
+        return PointHourGrid(
+            hours: hours, positions: positions,
+            failed: positions.filter { hoursByPosition[$0]?.isEmpty ?? true }, rows: rows)
     }
 
     // MARK: Hours

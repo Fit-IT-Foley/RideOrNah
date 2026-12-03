@@ -105,3 +105,31 @@ public struct RangeEvaluation: Sendable, Codable, Equatable {
     public var notChecked: [Factor]
     public var partiallyChecked: [Factor]
 }
+
+/// One sample point's verdict for one forecast hour, judged on that point and hour alone.
+public struct PointHour: Sendable, Codable, Equatable {
+    public var hour: Date
+    public var position: SamplePosition
+    public var verdict: Verdict
+    public var unknownReason: UnknownReason?
+    /// The hour's breaches at this point, most severe first. Empty when the verdict is Unknown
+    /// because the forecast is too old.
+    public var breaches: [Breach]
+}
+
+/// Hourly verdicts at every sample point, from `VerdictEngine.pointHours(_:in:)`.
+public struct PointHourGrid: Sendable, Codable, Equatable {
+    public var hours: [Date]
+    /// Every sample point, sorted, including ones whose request failed.
+    public var positions: [SamplePosition]
+    /// Points with no forecast at all, such as a failed request, sorted.
+    public var failed: [SamplePosition]
+    /// One row per hour, in `hours` order, each with one entry per position in `positions` order.
+    public var rows: [[PointHour]]
+
+    /// The verdict at `position` for the hour starting at `hour`, if both are in the grid.
+    public func point(_ position: SamplePosition, at hour: Date) -> PointHour? {
+        guard let row = hours.firstIndex(of: hour), let column = positions.firstIndex(of: position) else { return nil }
+        return rows[row][column]
+    }
+}

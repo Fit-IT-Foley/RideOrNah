@@ -19,6 +19,7 @@ All values are SI: °C, m/s, metres, mm/h, and fractions (0–1) for chance and 
 
 - `VerdictEngine.outlook(for:)` returns seven `DayEvaluation`s, today first. Each has the verdict (or a `status` saying nothing is left today), per-window results, merged `Breach`es, the direction summary, `coverage`, `freshness`, `confidence`, ride `opportunities`, and the factors not checked or only partly checked.
 - `VerdictEngine.evaluate(range:in:)` judges any time range, such as a ride already added to the calendar, like a ride window.
+- `VerdictEngine.pointHours(_:in:)` judges each given hour at each sample point on its own, for the radar. It returns a `PointHourGrid` of `PointHour`s (verdict, unknown reason, that hour's breaches at that point) and the points whose request failed. Ride windows and daylight don't limit the hours. A hard finding makes a point Nah even when its data is missing, missing core values make it Unknown, and each hour expires with its own day's freshness limit.
 
 ## Freshness
 
@@ -59,6 +60,15 @@ let today = VerdictEngine.outlook(for: input)[0]
 // today.breaches == [Breach(factor: .gusts, severity: .soft, worstValue: 15.2, limit: 13.4,
 //                           range: 08:00–09:00, positions: [.ring(.w, .outer)])]
 // today.clearDirections == []  (west has a breach; it's the only ring point)
+```
+
+The same input, asked about 08:00 at each point:
+
+```swift
+let eight = monday.addingTimeInterval(2 * 3600)
+let grid = VerdictEngine.pointHours([eight], in: input)
+// grid.point(.ring(.w, .outer), at: eight)?.verdict == .maybe  (gusts)
+// grid.point(.center, at: eight)?.verdict == .ride
 ```
 
 `ReadmeExampleTests` runs this exact example.

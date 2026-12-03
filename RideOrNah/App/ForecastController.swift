@@ -19,6 +19,12 @@ final class ForecastController {
 
     private(set) var snapshot: ForecastSnapshot?
     private(set) var outlook: [DayEvaluation]?
+    /// The Radar screen's content for every hour it shows, rebuilt with the outlook, so moving
+    /// the hour only reads from it.
+    private(set) var radar: RadarContent?
+    /// The radius split into one area per sample point, for the map.
+    private(set) var radarAreas: [SampleArea] = []
+    private(set) var radarPoints: [SamplePoint] = []
     private(set) var place: ResolvedLocation?
     private(set) var isRefreshing = false
     /// A short message such as "Already up to date", cleared on the next refresh.
@@ -121,6 +127,7 @@ final class ForecastController {
         guard let place else {
             snapshot = nil
             outlook = nil
+            rebuildRadar()
             return
         }
         let now = clock()
@@ -167,17 +174,37 @@ final class ForecastController {
         snapshot = nil
         outlook = nil
         message = nil
+        rebuildRadar()
     }
 
     /// Re-evaluates the snapshot already in hand, for profile changes that need no new data.
     func evaluate() {
         guard let preferences = app.preferences, let snapshot else {
             outlook = nil
+            rebuildRadar()
             return
         }
         let now = clock()
         outlook = snapshot.evaluationInput(profile: preferences.activeProfile.snapshot, now: now, calendar: calendar)
             .map(VerdictEngine.outlook(for:))
+        rebuildRadar()
+    }
+
+    /// One engine pass over every hour the Radar shows, at every sample point.
+    func rebuildRadar() {
+        guard let preferences = app.preferences, !isLocked else {
+            radar = nil
+            radarAreas = []
+            radarPoints = []
+            return
+        }
+        let now = clock()
+        let radius = preferences.radius(on: now, calendar: calendar)
+        radar = RadarPresenter(formatter: formatter).content(
+            outlook: outlook, snapshot: snapshot, place: place, profile: preferences.activeProfile, radius: radius,
+            now: now)
+        radarAreas = place.map { SampleLayout.areas(center: $0.coordinate, radius: radius.metres) } ?? []
+        radarPoints = place.map { SampleLayout.points(center: $0.coordinate, radius: radius.metres) } ?? []
     }
 
     /// At midnight: clear yesterday's radius override and evaluate the new day.

@@ -203,7 +203,8 @@ struct Evaluator {
                         hour: hour, position: position, verdict: .unknown, unknownReason: .forecastTooOld,
                         breaches: [])
                 }
-                let verdict = HoursResult(findings: own, missing: result.missing).verdict(for: [position], hours: [hour])
+                let verdict = HoursResult(findings: own, missing: result.missing)
+                    .verdict(for: [position], hours: [hour])
                 return PointHour(
                     hour: hour, position: position, verdict: verdict,
                     unknownReason: verdict == .unknown ? .missingData : nil, breaches: merge(own))

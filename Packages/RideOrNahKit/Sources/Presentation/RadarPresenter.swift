@@ -189,7 +189,8 @@ public struct RadarPresenter: Sendable {
             label = "HERE"
         case .ring(let direction, let ring):
             let direction = formatter.directionName(direction)
-            let distance = radius.metres >= SampleLayout.innerRingThreshold ? ", \(ringDistance(ring, radius: radius))" : ""
+            let twoRings = radius.metres >= SampleLayout.innerRingThreshold
+            let distance = twoRings ? ", \(ringDistance(ring, radius: radius))" : ""
             name = direction.prefix(1).uppercased() + direction.dropFirst() + distance
             label = String(describing: point.position.direction!).uppercased()
         }
@@ -250,7 +251,8 @@ public struct RadarPresenter: Sendable {
         case (false, 0): return RadarClearLine(lead: "Nowhere within \(label) is clear", highlight: "", tail: "")
         case (true, _):
             return RadarClearLine(lead: "Clear here and to the ", highlight: formatter.directionList(clear), tail: "")
-        case (false, _): return RadarClearLine(lead: "Clear to the ", highlight: formatter.directionList(clear), tail: "")
+        case (false, _):
+            return RadarClearLine(lead: "Clear to the ", highlight: formatter.directionList(clear), tail: "")
         }
     }
 

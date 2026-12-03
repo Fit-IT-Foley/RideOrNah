@@ -61,7 +61,8 @@ extension SampleLayout {
             if currentSide <= 0 { kept.append(current) }
             if (currentSide <= 0) != (nextSide <= 0) {
                 let t = currentSide / (currentSide - nextSide)
-                kept.append(PlanePoint(x: current.x + t * (next.x - current.x), y: current.y + t * (next.y - current.y)))
+                kept.append(
+                    PlanePoint(x: current.x + t * (next.x - current.x), y: current.y + t * (next.y - current.y)))
             }
         }
         return kept

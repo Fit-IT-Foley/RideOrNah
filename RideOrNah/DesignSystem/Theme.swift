@@ -26,6 +26,39 @@ enum Theme {
     static func reason(_ style: Font.TextStyle = .title2) -> Font {
         .system(style, design: .serif, weight: .semibold).italic()
     }
+
+    /// A radar area's fill, as the "Radar" boards draw it. Maybe gets a light accent fill in
+    /// place of the canvas's hatching, since map overlays take a plain fill; its pill names it.
+    static func areaFill(_ verdict: Verdict) -> Color {
+        switch verdict {
+        case .ride: accent.opacity(0.34)
+        case .maybe: accent.opacity(0.12)
+        case .nah: nah.opacity(0.3)
+        case .unknown: Color.white.opacity(0.03)
+        }
+    }
+
+    static func areaEdge(_ verdict: Verdict) -> Color {
+        switch verdict {
+        case .ride, .maybe: accent.opacity(0.95)
+        case .nah: nah.opacity(0.85)
+        case .unknown: Color.white.opacity(0.5)
+        }
+    }
+
+    /// Unknown areas have a dashed edge, so they never read as a lighter Ride.
+    static func areaEdgeStyle(_ verdict: Verdict) -> StrokeStyle {
+        switch verdict {
+        case .unknown: StrokeStyle(lineWidth: 1, dash: [4, 4])
+        case .maybe: StrokeStyle(lineWidth: 1.5)
+        default: StrokeStyle(lineWidth: 1)
+        }
+    }
+
+    /// The outline around the selected radar area.
+    static let areaSelection = ink
+    /// Hours before sunrise and after sunset on the radar's timeline.
+    static let darkHours = Color(hex: 0x8FB4DA).opacity(0.12)
 }
 
 extension Color {
@@ -79,14 +112,17 @@ struct Card<Content: View>: View {
 /// dashed outline. Always labelled in words.
 struct VerdictPill: View {
     let verdict: Verdict
+    /// The small pill on radar areas, with a dark backing so it reads over the map.
+    var compact = false
     var body: some View {
         Text(Self.word(verdict))
-            .font(Theme.display(.subheadline, weight: .bold))
-            .tracking(1)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 26)
+            .font(Theme.display(compact ? .caption : .subheadline, weight: .bold))
+            .tracking(compact ? 0.8 : 1)
+            .padding(.horizontal, compact ? 7 : 12)
+            .frame(minHeight: compact ? 18 : 26)
             .foregroundStyle(verdict == .maybe ? Theme.ink : verdict == .unknown ? Theme.inkQuiet : Theme.ground)
             .background(fill, in: .capsule)
+            .background(compact ? Theme.ground.opacity(0.72) : .clear, in: .capsule)
             .overlay {
                 switch verdict {
                 case .maybe: Capsule().strokeBorder(Theme.accent, lineWidth: 1.5)

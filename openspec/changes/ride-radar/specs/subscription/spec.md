@@ -11,4 +11,4 @@ Verdicts, the 7-day outlook, day details, the radar, ride notifications, calenda
 
 #### Scenario: Radar without access
 - **WHEN** a rider without access opens the Radar tab
-- **THEN** the paywall is shown, no area verdict is shown, and no weather request is made
+- **THEN** the tab says a subscription is needed and offers the plans, as Today and Week do, no area verdict is shown, and no weather request is made

@@ -255,3 +255,46 @@ struct ChoicePicker: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
+
+/// Profile, location and radius chips, on Today and Radar. Both screens read and write the same
+/// preferences, so a change on one shows on the other.
+struct PlaceChips: View {
+    @Environment(ForecastController.self) private var forecast
+    let preferences: Preferences
+    /// `today.profileChip`, `radar.profileChip` and so on.
+    let identifierPrefix: String
+    @State private var picker: TodayView.Picker?
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Chip(
+                    systemImage: "person.fill", title: preferences.activeProfile.name,
+                    accessibilityLabel: "Profile: \(preferences.activeProfile.name). Change profile"
+                ) { picker = .profile }
+                .accessibilityIdentifier("\(identifierPrefix).profileChip")
+                Chip(
+                    systemImage: "mappin", title: forecast.place?.name ?? "Add a place",
+                    accessibilityLabel: "Location: \(forecast.place?.name ?? "none"). Change location"
+                ) { picker = .place }
+                .accessibilityIdentifier("\(identifierPrefix).placeChip")
+                Chip(
+                    systemImage: "scope", title: radiusLabel,
+                    accessibilityLabel: "Radius today: \(radiusLabel). Change radius"
+                ) {
+                    picker = .radius
+                }
+                .accessibilityIdentifier("\(identifierPrefix).radiusChip")
+            }
+        }
+        .sheet(item: $picker) { picker in
+            ChoicePicker(kind: picker)
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    var radiusLabel: String {
+        preferences.radius(on: forecast.clock(), calendar: forecast.calendar)
+            .label(in: preferences.unitPreference.resolved())
+    }
+}

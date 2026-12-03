@@ -47,12 +47,12 @@
 
 - [ ] 5.1 Add the area style tokens to `Theme.swift`, matching the canvas:
   - Ride: accent fill at 34% with an accent edge.
-  - Maybe: accent hatching with an accent edge.
+  - Maybe: design.md's plain-fill version of the hatching, a light accent fill with an accent edge, noted in `docs/design-system.md`.
   - Nah: `nah` fill at 30%.
   - Unknown: no fill and a dashed edge.
   - The selected area: an `ink` outline.
   
-  Verify with a SwiftUI preview of all five. On the `RideOrNah iOS 26` simulator, check whether `MapPolygon` renders the hatching. If it doesn't, apply design.md's fallback and note it in `docs/design-system.md`.
+  Verify with the Radar screen's legend, which draws all four verdict styles, on the `RideOrNah iOS 26` simulator.
 - [ ] 5.2 Update `docs/design-system.md`:
   - Add the three Radar boards to the source list.
   - Change the tab bar to Today, Week, Radar, Alerts.
@@ -64,15 +64,15 @@
 
 - [ ] 6.1 Add `AppTab.radar` between `.week` and `.alerts`, a `RadarView` shell, and `LockedCard(title: "Radar")` while `forecast.isLocked`. Verify with UI tests linking `ride-radar: Opening the Radar tab` (fixture `clearDay`, `-fixedNow` at 08:20, 25 mi: nine areas, 8 AM selected) and `subscription: Radar without access`.
 - [ ] 6.2 Move Today's profile, location and radius chips into a shared view used by Today and Radar. Verify with a UI test linking `ride-radar: Profile switched on Today`, and check that the existing Today UI tests still pass.
-- [ ] 6.3 Add `RadarModel`. It rebuilds `RadarContent` when the snapshot, profile or radius changes, when the app becomes active, and at the top of each hour. Verify with an app unit test in `RideOrNahTests` whose fake clock crosses 09:00 and moves the timeline's first hour to 9 AM.
+- [ ] 6.3 Keep `radar`, `radarAreas` and `radarPoints` on `ForecastController`, rebuilt in `evaluate()` and, while Radar is open, at the top of each hour. Verify with an app unit test in `RideOrNahTests` whose fake clock crosses 09:00 and moves the timeline's first hour to 9 AM.
 - [ ] 6.4 Draw the map:
   - `MapPolygon` per area and a dashed `MapCircle`.
-  - `Annotation` buttons with direction and pill, with labels hidden below a zoom threshold.
+  - Area buttons over the map with direction and pill, placed through `MapReader`, with direction labels hidden below a zoom threshold.
   - Tap selection through `MapReader` and `nearestPosition`.
   - A camera fitted to the radius, with pan and zoom only.
   
   Verify with a UI test linking `ride-radar: Area read aloud` (`westEveningFront`, 18:00, NW button's label names the direction, 6 PM, Nah and rain).
-- [ ] 6.5 Add the hour control: a `Slider` over hour indices with the spoken label as its accessibility value, the bar strip aligned to the thumb's travel, ride-window ticks, the before-sunrise and after-sunset band, and a selection haptic. Verify with a UI test that moves the slider to 5 PM with `westEveningFront` and sees the W area's label say Nah. Also verify with an app unit test using a counting fixture provider that selecting hours makes no forecast request.
+- [ ] 6.5 Add the hour control: a drawn strip and thumb moved by dragging, with a `Slider` over hour indices as its accessibility representation and the spoken label as its value, the bars sharing the thumb's centers, ride-window ticks, the before-sunrise and after-sunset band, and a selection haptic. Verify with a UI test that moves the slider to 5 PM with `westEveningFront` and sees the W area's label say Nah. Also verify with an app unit test that every hour is built after one refresh and the snapshot doesn't change while hours are read, so selecting hours makes no forecast request.
 - [ ] 6.6 Add the screen's remaining parts:
   - the reasons card
   - the clear line
@@ -81,7 +81,7 @@
   - pull to refresh with "Already up to date"
   - `WeatherAttributionView` at the end
   
-  Verify with a UI test linking `ride-radar: Radar attribution`, and an app unit test linking `ride-radar: Radar right after Today`: after Today's fetch, opening Radar adds zero `networkRequests`.
+  Verify with a UI test linking `ride-radar: Radar attribution`, and an app unit test linking `ride-radar: Radar right after Today`: a foreground refresh a minute after Today's leaves the forecast's fetch time unchanged, so nothing was refetched.
 
 ## 7. Privacy and checks
 

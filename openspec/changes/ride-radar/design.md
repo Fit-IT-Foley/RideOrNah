@@ -60,8 +60,9 @@ Add `RadarPresenter` → `RadarContent`, beside `TodayPresenter`, reusing `Displ
 - **States:** the freshness line, the notes (offline, budget paused, "Couldn't check the southwest") and the Unknown causes all reuse `TodayPresenter`'s texts, so the two screens say the same thing.
 
 ### The app computes once, and the slider only indexes
-A `RadarModel` (`@Observable`, app target) builds `RadarContent` from `ForecastController.snapshot`, the active profile, today's radius and `clock()`.
-- **When it rebuilds:** when the snapshot, profile or radius changes, when the app becomes active, and at the top of each hour (a task sleeping until the next hour boundary, so the timeline always starts at the current hour).
+`ForecastController` keeps `radar: RadarContent?`, with the map's `radarAreas` and `radarPoints`, next to `outlook`. `rebuildRadar()` builds them from the snapshot, the active profile, today's radius and `clock()`.
+- **When it rebuilds:** every time `evaluate()` runs, which is after each refresh and on profile and day changes, and when locking or losing the place. While the Radar screen is open, it also rebuilds at the top of each hour: a task sleeps until the next hour boundary, so the timeline always starts at the current hour.
+- **Why not a separate model object?** The controller already owns every input and every moment they change, so a second object would only duplicate that wiring.
 - **Selection:** the selected hour and area are view state. Changing them reads from the content already built.
 - **Cost:** a rebuild is at most 24 hours × 17 points of `FactorRules`, so it can run on the main actor.
 
@@ -69,21 +70,21 @@ A `RadarModel` (`@Observable`, app target) builds `RadarContent` from `ForecastC
 - **Overlays:**
   - `MapPolygon` per area.
   - `MapCircle` for the radius, with a dashed stroke.
-  - An `Annotation` per area holding a real `Button`: a direction label over a mini verdict pill. The button does selection and carries the VoiceOver label.
+  - A real `Button` per area, laid over the map at the coordinate `MapReader` converts to screen points and moved as the camera changes: a direction label over a mini verdict pill. The button does selection and carries the VoiceOver label. These are plain SwiftUI views over the map rather than `Annotation`s, so VoiceOver and UI tests reach them like any other button.
   - A tap anywhere else inside the radius selects through `MapReader` and `nearestPosition`.
 - **Map style:** `.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll)` under the app's dark scheme.
 - **Camera and gestures:** the camera fits the radius circle. Interaction is limited to pan and zoom, so north stays up and the compass labels stay true.
 - **Area styles:** new Theme tokens, so screens don't hard-code them:
   - Ride: accent fill at 34% with an accent edge.
-  - Maybe: accent hatching with an accent edge.
+  - Maybe: a light accent fill (12%) with a 1.5 pt accent edge. This is the fallback from the canvas's hatching, chosen up front: MapKit overlays take a plain fill.
   - Nah: `nah` fill at 30%.
   - Unknown: no fill and a dashed white edge.
   - The selected area gets a 2.5 pt `ink` outline.
 - **Why not a custom map image?** Apple Maps gives riders real roads and towns, which is the point of "where". It's already an allowed destination.
 
 ### Hour control: a Slider with a drawn bar strip
-- **The control:** a SwiftUI `Slider` over the hour indices (step 1), with its accessibility value set to the spoken hour label. VoiceOver gets the adjustable action for free.
-- **The strip:** drawn with SwiftUI shapes and aligned to the thumb's travel: one bar per hour, its height scaling with `rideCount`, the selected bar at full opacity. Under it sit ride-window ticks and a shaded band before sunrise and after sunset.
+- **The control:** the strip, track and thumb are drawn with SwiftUI shapes and moved with a drag, so bars and thumb share exact centers. A system `Slider`'s thumb size isn't ours to set, so it can't line up with the bars. For VoiceOver, `accessibilityRepresentation` swaps in a real `Slider` over the hour indices (step 1), whose value is the spoken hour label, so the adjustable action still comes for free.
+- **The strip:** one bar per hour, its height scaling with `rideCount`, the selected bar at full opacity. Under it sit ride-window ticks and a shaded band before sunrise and after sunset.
 - **Feedback:** each hour change plays a selection haptic.
 - **Why not a scrolling row of hour buttons?** Hours wider than 44 pt don't fit on one screen, and the bar strip loses its point if it scrolls.
 
@@ -99,7 +100,7 @@ A `RadarModel` (`@Observable`, app target) builds `RadarContent` from `ForecastC
 
 ## Risks / Trade-offs
 
-- [MapKit for SwiftUI may not render a pattern fill in `MapPolygon`] → Check this first in the simulator. If hatching doesn't render, Maybe uses a lighter accent fill with a solid accent edge. Every area also has its verdict word, so color is never the only signal.
+- [MapKit overlays take plain fills, not the canvas's hatching] → Maybe uses a lighter accent fill with a solid accent edge. Every area also has its verdict word, so color is never the only signal.
 - [Labels crowd at large radii: the outer cells at 100 mi are about 25 mi deep] → Below a zoom threshold the direction label hides and only the pill shows. Pinch-zoom is allowed, and the reasons card always names the selected area in full.
 - [Some areas fall over water, such as west of a coastal rider] → The area still shows its own point's forecast, which is the honest answer for that point. Nothing is masked or moved.
 - [Map tiles need a connection, while the overlays come from cached forecasts] → Offline with a cached forecast, the areas still draw over whatever map Apple has cached. With nothing cached, the screen shows the offline state, not an empty map.

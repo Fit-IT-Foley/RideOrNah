@@ -1,6 +1,7 @@
 import Foundation
 import RiderSettings
 import Testing
+import VerdictEngine
 import WeatherData
 
 @testable import RideOrNah
@@ -21,12 +22,14 @@ struct ForecastControllerTests {
         Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 8, hour: hour, minute: minute))!
     }
 
-    static func controller(clock: MovableClock) -> (ForecastController, AppModel) {
+    static func controller(
+        clock: MovableClock, scenario: FixtureProvider.Scenario = .clearDay
+    ) -> (ForecastController, AppModel) {
         let model = AppModel.preview()
         let cache = ForecastCache(
             directory: FileManager.default.temporaryDirectory.appending(path: "ControllerTests-\(UUID().uuidString)"))
         let controller = ForecastController(
-            app: model, source: .fixture(.clearDay), clock: clock.function, cache: cache, budget: nil)
+            app: model, source: .fixture(scenario), clock: clock.function, cache: cache, budget: nil)
         return (controller, model)
     }
 
@@ -69,5 +72,63 @@ struct ForecastControllerTests {
         #expect(model.preferences?.todayRadius == nil)
         #expect(model.preferences?.radius(on: clock.now, calendar: .current) == .km40)
         #expect(Calendar.current.isDate(controller.outlook?.first?.day ?? .distantPast, inSameDayAs: clock.now))
+    }
+
+    // Scenario: ride-radar: Radar right after Today
+    @Test("Radar right after Today")
+    func radarRightAfterToday() async {
+        let clock = MovableClock(Self.monday(8, 20))
+        let (controller, _) = Self.controller(clock: clock)
+        await controller.refresh(.foreground)
+        let fetched = controller.snapshot?.fetchedAt
+        #expect(fetched != nil)
+        // Opening Radar a minute later refreshes under the foreground rule: nothing is refetched.
+        clock.set(Self.monday(8, 21))
+        await controller.refresh(.foreground)
+        #expect(controller.snapshot?.fetchedAt == fetched)
+        #expect(controller.radar?.hours.first?.areas.count == 9)
+        #expect(controller.radarAreas.count == 9)
+    }
+
+    @Test func everyHourIsReadyBeforeTheSliderMoves() async {
+        let clock = MovableClock(Self.monday(8, 20))
+        let (controller, _) = Self.controller(clock: clock, scenario: .westEveningFront)
+        await controller.refresh(.foreground)
+        let snapshot = controller.snapshot
+        let hours = controller.radar?.hours ?? []
+        #expect(hours.count == 16)
+        #expect(hours.allSatisfy { $0.areas.count == 9 })
+        let five = hours.first { Calendar.current.component(.hour, from: $0.start) == 17 }
+        #expect(five?.areas.first { $0.position == .ring(.w, .outer) }?.verdict == .nah)
+        #expect(controller.snapshot == snapshot)
+    }
+
+    @Test func radarStartsAtTheNewHour() async {
+        let clock = MovableClock(Self.monday(8, 20))
+        let (controller, _) = Self.controller(clock: clock)
+        await controller.refresh(.foreground)
+        #expect(controller.radar?.hours.first?.start == Self.monday(8))
+        clock.set(Self.monday(9, 5))
+        controller.evaluate()
+        #expect(controller.radar?.hours.first?.start == Self.monday(9))
+    }
+
+    // Scenario: ride-radar: Profile switched on Today
+    @Test("Profile switched on Today")
+    func profileSwitchedOnToday() async {
+        let clock = MovableClock(Self.monday(8, 20))
+        let (controller, model) = Self.controller(clock: clock, scenario: .gusty)
+        await controller.refresh(.foreground)
+        #expect(controller.radar?.hours.first?.areas.allSatisfy { $0.verdict == .nah } == true)
+        // Today's profile chip switches to a profile that ignores wind; RootView re-evaluates.
+        model.update { preferences in
+            var calm = preferences.addProfile(named: "Calm")
+            calm.limits.wind = .off
+            calm.limits.gusts = .off
+            preferences.update(calm)
+            try? preferences.activate(calm.id)
+        }
+        controller.evaluate()
+        #expect(controller.radar?.hours.first?.areas.allSatisfy { $0.verdict == .ride } == true)
     }
 }

@@ -2,7 +2,7 @@ import Presentation
 import SwiftUI
 
 enum AppTab: Hashable {
-    case today, week, alerts
+    case today, week, radar, alerts
 }
 
 /// What covers the tabs: setup until it's done, then the paywall when it's asked for.
@@ -32,6 +32,9 @@ struct RootView: View {
             }
             Tab("Week", systemImage: "calendar", value: AppTab.week) {
                 WeekView()
+            }
+            Tab("Radar", systemImage: "scope", value: AppTab.radar) {
+                RadarView()
             }
             Tab("Alerts", systemImage: "bell", value: AppTab.alerts) {
                 AlertsView()

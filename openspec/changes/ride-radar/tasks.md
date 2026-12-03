@@ -22,19 +22,19 @@
 
 ## 4. Radar content
 
-- [ ] 4.1 Add `RadarPresenter` and `RadarContent` with the timeline:
+- [x] 4.1 Add `RadarPresenter` and `RadarContent` with the timeline:
   - Which day it shows (today, or tomorrow from 00:00 to 23:00 after today's `DayStatus` ends riding).
   - The opening hour (current hour; tomorrow's first window start, else sunrise, else 00:00).
   - Each hour's `rideCount` and `areaCount`, `inRideWindow`, `beforeSunrise` and `afterSunset`, and its spoken label.
   
   Verify with Presentation tests linking `ride-radar: Ride window hours on the timeline`, `ride-radar: Ride areas per hour` and `ride-radar: Timeline after the last ride`.
-- [ ] 4.2 Add the areas at an hour to `RadarContent`: short label, name (with the distance for ring areas at 50 mi (80 km) and above), verdict word, reason rows in rider units or "Nothing breaks your limits", and the VoiceOver label. Verify with tests linking `ride-radar: Scrubbing to the evening commute` (`westEveningFront`, 17:00), `ride-radar: Reasons for an area`, `ride-radar: Radar with a local radius`, `ride-radar: Nine areas at the default radius` and `ride-radar: Seventeen areas at a large radius`.
-- [ ] 4.3 Add the clear line at an hour:
+- [x] 4.2 Add the areas at an hour to `RadarContent`: short label, name (with the distance for ring areas at 50 mi (80 km) and above), verdict word, reason rows in rider units or "Nothing breaks your limits", and the VoiceOver label. Verify with tests linking `ride-radar: Scrubbing to the evening commute` (`westEveningFront`, 17:00), `ride-radar: Reasons for an area`, `ride-radar: Radar with a local radius`, `ride-radar: Nine areas at the default radius` and `ride-radar: Seventeen areas at a large radius`.
+- [x] 4.3 Add the clear line at an hour:
   - "Clear to the …", "Clear here and to the …", "Clear everywhere within …", "Clear only here" or "Nowhere is clear".
   - A direction counts only when every area in it is Ride.
   
   Verify with tests linking `ride-radar: Clear directions at an hour` and `ride-radar: Clear directions at a large radius`.
-- [ ] 4.4 Add the states, reusing `TodayPresenter`'s freshness line, notes and Unknown texts:
+- [x] 4.4 Add the states, reusing `TodayPresenter`'s freshness line, notes and Unknown texts:
   - partial ("Couldn't check the southwest")
   - stale after 3 hours
   - expired, with the Refresh action

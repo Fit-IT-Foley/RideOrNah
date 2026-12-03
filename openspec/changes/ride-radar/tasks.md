@@ -2,18 +2,18 @@
 
 ## 1. Hourly point verdicts in the engine
 
-- [ ] 1.1 Add public `PointHour` and `PointHourGrid` and `VerdictEngine.pointHours(_:in:)`. It runs `Evaluator.evaluate(hours:)` once and applies `HoursResult.verdict(for:hours:)` per position and hour, with breaches from `merge`. Verify with Swift Testing in the VerdictEngine tests, linking `ride-verdict: One point's hour`, `ride-verdict: Wet roads at one point`, `ride-verdict: Point without data for an hour`, `ride-verdict: Alert at a point without data` and `ride-verdict: Hour outside the ride windows`.
-- [ ] 1.2 Apply freshness per hour in `pointHours`: today's hours expire after 12 hours and later days' after 24. Verify with tests: a 13-hour-old forecast makes today's hours Unknown and leaves tomorrow's evaluated, and a 25-hour-old one makes both Unknown.
-- [ ] 1.3 Document `pointHours` in `Sources/VerdictEngine/README.md`. Verify the README's example matches the test fixture's call.
+- [x] 1.1 Add public `PointHour` and `PointHourGrid` and `VerdictEngine.pointHours(_:in:)`. It runs `Evaluator.evaluate(hours:)` once and applies `HoursResult.verdict(for:hours:)` per position and hour, with breaches from `merge`. Verify with Swift Testing in the VerdictEngine tests, linking `ride-verdict: One point's hour`, `ride-verdict: Wet roads at one point`, `ride-verdict: Point without data for an hour`, `ride-verdict: Alert at a point without data` and `ride-verdict: Hour outside the ride windows`.
+- [x] 1.2 Apply freshness per hour in `pointHours`: today's hours expire after 12 hours and later days' after 24. Verify with tests: a 13-hour-old forecast makes today's hours Unknown and leaves tomorrow's evaluated, and a 25-hour-old one makes both Unknown.
+- [x] 1.3 Document `pointHours` in `Sources/VerdictEngine/README.md`. Verify the README's example matches the test fixture's call.
 
 ## 2. Area shapes
 
-- [ ] 2.1 Add `SampleArea` and `SampleLayout.areas(center:radius:)`: a 128-sided disc clipped by the perpendicular bisectors in a local flat plane, from exact sample points. Verify with WeatherData tests that each area contains its own point, that the areas' combined area matches the disc within 1%, and that the center octagon's sides sit at half the radius at 40 km. Link `ride-radar: Nine areas at the default radius`. At 160 km, also check that the inner-ring boundaries sit at 40 km and 120 km, linking `ride-radar: Seventeen areas at a large radius`.
-- [ ] 2.2 Add `SampleLayout.nearestPosition(to:among:)`, which returns nil outside the radius. Verify with tests: a coordinate inside the W cell maps to the outer W ring position, and one beyond the radius returns nil.
+- [x] 2.1 Add `SampleArea` and `SampleLayout.areas(center:radius:)`: a 128-sided disc clipped by the perpendicular bisectors in a local flat plane, from exact sample points. Verify with WeatherData tests that each area contains its own point, that the areas' combined area matches the disc within 1%, and that the center octagon's sides sit at half the radius at 40 km. Link `ride-radar: Nine areas at the default radius`. At 160 km, also check that the inner-ring boundaries sit at 40 km and 120 km, linking `ride-radar: Seventeen areas at a large radius`.
+- [x] 2.2 Add `SampleLayout.nearestPosition(to:among:)`, which returns nil outside the radius. Verify with tests: a coordinate inside the W cell maps to the outer W ring position, and one beyond the radius returns nil.
 
 ## 3. Fixture weather
 
-- [ ] 3.1 Add the DEBUG `FixtureProvider.Scenario.westEveningFront`:
+- [x] 3.1 Add the DEBUG `FixtureProvider.Scenario.westEveningFront`:
   - The W point has gusts over 30 mph (48 km/h) from 16:00 to 17:00, and rain chance of 70% or more from 17:00 to 23:00.
   - The NW point has rain chance of 70% or more from 18:00.
   - Every other point is dry and calm.

@@ -127,6 +127,11 @@ Set in `Config/Base.xcconfig`. Every target derives its bundle ID from `APP_BUND
 ### One-time setup
 
 1. **Register the IDs.** The first archive with `-allowProvisioningUpdates`, signed in to Xcode with an Apple Account on the team, registers the four App IDs, their App Groups and WeatherKit capabilities, and the app group. The App Store Connect API can't create app groups, so Xcode does this, not `asc`.
+
+   **Then switch on WeatherKit's App Services, by hand.** Apple has two WeatherKit switches per App ID. Xcode sets the one on the Capabilities tab. Neither Xcode nor `asc` sets the one on the **App Services** tab, and without it Apple refuses every weather request. On developer.apple.com, go to Account → Certificates, Identifiers & Profiles → Identifiers. Open `com.rideornah.RideOrNah`, then the App Services tab. Tick WeatherKit, then click Save and Confirm. Do the same for `com.rideornah.RideOrNah.Widgets`. The watch targets don't call WeatherKit. Apple can take up to about 30 minutes to accept the change.
+
+   - **Symptom when it's missing:** every screen says "Apple Weather isn't responding". The device log shows HTTP 401 from `weatherkit.apple.com/v3/token`, then `WDSJWTAuthenticatorServiceListener.Errors` code 2. Since `weather-outage-rest`, the app then rests WeatherKit and sends about 20 requests a day instead of using up the daily budget.
+   - **To check it:** build DEBUG for any simulator, then launch it with `-openWeatherDebug YES -weatherSource live -skipFirstRun YES -accessStub active`. The Weather pipeline screen should show "Outcome: complete".
 2. **Create the app record (owner only).** Apple only allows this through a signed-in Apple Account. Either use the website (Apps → + → New App: iOS, "Ride or Nah", English (U.S.), the app's bundle ID, SKU `rideornah-ios`, Full Access), or run this in your own terminal, which signs in with your Apple Account and two-factor code:
 
    ```sh

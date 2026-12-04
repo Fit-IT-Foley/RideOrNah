@@ -33,6 +33,23 @@ struct ForecastControllerTests {
         return (controller, model)
     }
 
+    @Test func aLiveRefreshWaitsOutWeatherKitsRest() async {
+        let clock = MovableClock(Self.monday(9))
+        let model = AppModel.preview()
+        let suite = "controller-rest-\(UUID().uuidString)"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let rest = ServiceRest(suiteName: suite)
+        rest.recordFailure(.serviceUnavailable, now: Self.monday(8, 55))
+        let directory = FileManager.default.temporaryDirectory.appending(path: "ControllerRest-\(UUID().uuidString)")
+        let controller = ForecastController(
+            app: model, source: .live, clock: clock.function, cache: ForecastCache(directory: directory), budget: nil,
+            rest: rest)
+        await controller.refresh(.foreground)
+        #expect(controller.snapshot?.networkRequests == 0)
+        #expect(controller.snapshot?.outcome == .serviceUnavailable)
+        #expect(controller.attribution == .fixture)
+    }
+
     // Scenario: verdict-display: Pull too soon
     @Test("Pull too soon")
     func pullTooSoon() async {

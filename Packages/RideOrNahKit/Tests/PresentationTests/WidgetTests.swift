@@ -182,6 +182,32 @@ struct WidgetLoaderTests {
         #expect(widget?.verdict == (app == .unknown ? nil : app))
     }
 
+    // Scenario: weather-data: Widget during a rest
+    @Test("Widget during a rest")
+    func widgetDuringARest() async {
+        let setup = Self.setUp(scenario: .clearDay)
+        let threeHoursAgo = Self.now.addingTimeInterval(-3 * 3600)
+        let radius = setup.store.load()!.radius(on: Self.now, calendar: Scene.calendar).metres
+        _ = await ForecastStore(
+            provider: setup.provider, cache: setup.cache, budget: nil, calendar: Scene.calendar,
+            clock: { threeHoursAgo }
+        ).snapshot(center: Self.home, radius: radius, purpose: .foreground)
+        let fetched = setup.provider.calls
+        let suite = "rest-\(UUID().uuidString)"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let rest = ServiceRest(suiteName: suite)
+        rest.recordFailure(.serviceUnavailable, now: Self.now.addingTimeInterval(-10 * 60))
+
+        var loader = Self.loader(setup)
+        loader.rest = rest
+        let (entries, snapshot) = await loader.timeline()
+        #expect(setup.provider.calls == fetched)
+        #expect(snapshot?.networkRequests == 0)
+        #expect(snapshot?.outcome == .serviceUnavailable)
+        #expect(snapshot?.fetchedAt == threeHoursAgo)
+        #expect(entries.first?.content.state == .verdict)
+    }
+
     // Scenario: widgets: After opening the app
     @Test("After opening the app")
     func afterOpeningTheApp() async {

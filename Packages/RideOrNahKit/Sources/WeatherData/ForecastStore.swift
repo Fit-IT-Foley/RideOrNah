@@ -58,23 +58,25 @@ public struct ForecastSnapshot: Sendable, Equatable {
     }
 }
 
-/// Decides between cache and network for every sample point, keeps to the daily budget, and
-/// fetches what's needed with a few requests in flight at once.
+/// Decides between cache and network for every sample point, keeps to the daily budget, backs
+/// off from a failing weather service, and fetches what's needed with a few requests in flight.
 public actor ForecastStore {
     let provider: any WeatherProviding
     let cache: ForecastCache
     let budget: RequestBudget?
+    let rest: ServiceRest?
     let calendar: Calendar
     let clock: @Sendable () -> Date
     let maxConcurrentRequests: Int
 
     public init(
-        provider: any WeatherProviding, cache: ForecastCache, budget: RequestBudget?, calendar: Calendar,
-        maxConcurrentRequests: Int = 4, clock: @escaping @Sendable () -> Date = { Date() }
+        provider: any WeatherProviding, cache: ForecastCache, budget: RequestBudget?, rest: ServiceRest? = nil,
+        calendar: Calendar, maxConcurrentRequests: Int = 4, clock: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.provider = provider
         self.cache = cache
         self.budget = budget
+        self.rest = rest
         self.calendar = calendar
         self.maxConcurrentRequests = maxConcurrentRequests
         self.clock = clock
@@ -108,73 +110,149 @@ public actor ForecastStore {
         var outcome = ForecastOutcome.complete
         if stale.isEmpty && purpose == .manual { outcome = .alreadyCurrent }
 
-        // Points are already ordered center first, so the budget favours the evaluation location.
-        var toFetch = stale
-        if provider.makesNetworkRequests, let budget {
-            let granted = budget.reserve(stale.count, now: now, calendar: calendar)
-            if granted < stale.count {
-                toFetch = Array(stale.prefix(granted))
-                outcome = .budgetLimited
-            }
+        // Fixtures make no requests, so they never rest, like they never use the budget.
+        let rest = provider.makesNetworkRequests ? self.rest : nil
+        let status = rest?.status(now: now) ?? .ready
+        if case .resting(_, let reason) = status, purpose != .manual, !stale.isEmpty {
+            return snapshot(points: points, entries: entries, outcome: Self.outcome(for: reason), requests: 0)
         }
 
-        let range = requestRange(now: now)
-        let results = await fetch(toFetch, range: range)
+        // Points are already ordered center first, so the budget and a first request on its own
+        // both favour the evaluation location.
+        let run = await fetch(stale, range: requestRange(now: now), firstAlone: status != .ready, now: now)
         var failures: [SamplePosition: WeatherSourceError] = [:]
-        for (point, result) in results {
+        var delivered = false
+        for (point, result) in run.results {
             switch result {
             case .success(let forecast):
                 let entry = CachedForecast(fetchedAt: now, forecast: forecast)
                 entries[point.position] = entry
                 await cache.write(entry, for: point.coordinate)
+                delivered = true
             case .failure(let error):
                 failures[point.position] = error
             }
         }
 
-        if !failures.isEmpty, outcome != .budgetLimited {
-            if failures.count == toFetch.count {
-                let errors = Set(failures.values)
-                outcome =
-                    errors.contains(.notAuthorized)
-                    ? .notAuthorized : errors.contains(.serviceUnavailable) ? .serviceUnavailable : .offline
+        let errors = Set(failures.values)
+        if run.budgetRanOut {
+            outcome = .budgetLimited
+        } else if !failures.isEmpty {
+            if delivered {
+                outcome = .partial(failed: (Array(failures.keys) + run.unsent.map(\.position)).sorted())
             } else {
-                outcome = .partial(failed: failures.keys.sorted())
+                outcome = Self.outcome(for: Self.worst(errors))
             }
         }
 
-        return snapshot(
-            points: points, entries: entries, outcome: outcome,
-            requests: provider.makesNetworkRequests ? toFetch.count : 0)
+        if let rest, !run.results.isEmpty {
+            if delivered {
+                rest.recordSuccess()
+            } else if errors.contains(.notAuthorized) || errors.contains(.serviceUnavailable) {
+                rest.recordFailure(Self.worst(errors), now: now)
+            }
+        }
+
+        return snapshot(points: points, entries: entries, outcome: outcome, requests: run.sent)
     }
 
-    func fetch(_ points: [SamplePoint], range: (hours: DateInterval, days: DateInterval)) async
-        -> [(SamplePoint, Result<PointForecast, WeatherSourceError>)]
-    {
+    /// What one refresh sent and got back.
+    struct FetchRun {
+        var results: [(SamplePoint, Result<PointForecast, WeatherSourceError>)] = []
+        /// Points the refresh stopped before requesting.
+        var unsent: [SamplePoint] = []
+        var budgetRanOut = false
+        /// Requests that went to the network.
+        var sent = 0
+    }
+
+    /// Fetches `points` with up to `maxConcurrentRequests` in flight, reserving budget as each
+    /// request starts. It starts nothing more after a failure that comes before any success, or
+    /// after a failed first request when `firstAlone` sends that one by itself.
+    func fetch(
+        _ points: [SamplePoint], range: (hours: DateInterval, days: DateInterval), firstAlone: Bool, now: Date
+    ) async -> FetchRun {
         let provider = self.provider
-        return await withTaskGroup(of: (SamplePoint, Result<PointForecast, WeatherSourceError>).self) { group in
-            var pending = points[...]
-            var results: [(SamplePoint, Result<PointForecast, WeatherSourceError>)] = []
+        let budget = provider.makesNetworkRequests ? self.budget : nil
+        let calendar = self.calendar
+        let counts = provider.makesNetworkRequests
+        @Sendable func request(_ point: SamplePoint) async -> (SamplePoint, Result<PointForecast, WeatherSourceError>) {
+            do throws(WeatherSourceError) {
+                let forecast = try await provider.forecast(at: point.coordinate, hours: range.hours, days: range.days)
+                return (point, .success(forecast))
+            } catch {
+                return (point, .failure(error))
+            }
+        }
+        func reserve() -> Bool { (budget?.reserve(1, now: now, calendar: calendar) ?? 1) == 1 }
+
+        var run = FetchRun()
+        var pending = points[...]
+        if firstAlone, let first = pending.first {
+            guard reserve() else {
+                run.budgetRanOut = true
+                return run
+            }
+            pending.removeFirst()
+            let result = await request(first)
+            run.results.append(result)
+            if counts { run.sent += 1 }
+            if case .failure = result.1 {
+                run.unsent = Array(pending)
+                return run
+            }
+        }
+
+        let remaining = pending
+        let alreadyDelivered = !run.results.isEmpty
+        let parallel = await withTaskGroup(
+            of: (SamplePoint, Result<PointForecast, WeatherSourceError>).self
+        ) { group in
+            var pending = remaining
+            var run = FetchRun()
+            var delivered = alreadyDelivered
+            var stopped = false
             func startNext() {
-                guard let point = pending.popFirst() else { return }
-                group.addTask {
-                    do throws(WeatherSourceError) {
-                        return (
-                            point,
-                            .success(
-                                try await provider.forecast(at: point.coordinate, hours: range.hours, days: range.days))
-                        )
-                    } catch {
-                        return (point, .failure(error))
-                    }
+                guard !stopped, let point = pending.first else { return }
+                guard reserve() else {
+                    run.budgetRanOut = true
+                    stopped = true
+                    return
                 }
+                pending.removeFirst()
+                if counts { run.sent += 1 }
+                group.addTask { await request(point) }
             }
             for _ in 0..<maxConcurrentRequests { startNext() }
             for await result in group {
-                results.append(result)
+                run.results.append(result)
+                switch result.1 {
+                case .success: delivered = true
+                case .failure: if !delivered { stopped = true }
+                }
                 startNext()
             }
-            return results.sorted { $0.0.position < $1.0.position }
+            run.unsent = Array(pending)
+            return run
+        }
+        run.results = (run.results + parallel.results).sorted { $0.0.position < $1.0.position }
+        run.unsent = parallel.unsent
+        run.budgetRanOut = parallel.budgetRanOut
+        run.sent += parallel.sent
+        return run
+    }
+
+    /// The failure that speaks for a refresh: a refusal outranks an outage, which outranks offline.
+    static func worst(_ errors: Set<WeatherSourceError>) -> WeatherSourceError {
+        errors.contains(.notAuthorized)
+            ? .notAuthorized : errors.contains(.serviceUnavailable) ? .serviceUnavailable : .offline
+    }
+
+    static func outcome(for reason: WeatherSourceError) -> ForecastOutcome {
+        switch reason {
+        case .offline: .offline
+        case .serviceUnavailable: .serviceUnavailable
+        case .notAuthorized: .notAuthorized
         }
     }
 

@@ -63,6 +63,7 @@ struct RideProvider: TimelineProvider {
         return WidgetLoader(
             store: PreferencesStore(defaults: defaults, cloud: nil), container: container,
             cache: ForecastCache(container: container), budget: RequestBudget(suiteName: group),
+            rest: ServiceRest(suiteName: group),
             provider: { _ in WeatherKitProvider() }, calendar: .current, clock: { Date() })
     }
 }

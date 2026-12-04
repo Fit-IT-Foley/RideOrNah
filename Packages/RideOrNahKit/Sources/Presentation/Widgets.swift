@@ -192,19 +192,22 @@ public struct WidgetLoader {
     public var container: SharedContainer
     public var cache: ForecastCache
     public var budget: RequestBudget?
+    /// Shared with the app, so a widget never asks a service the app has seen failing.
+    public var rest: ServiceRest?
     public var provider: @Sendable (GeoCoordinate) -> any WeatherProviding
     public var calendar: Calendar
     public var clock: @Sendable () -> Date
 
     public init(
         store: PreferencesStore, container: SharedContainer, cache: ForecastCache, budget: RequestBudget?,
-        provider: @escaping @Sendable (GeoCoordinate) -> any WeatherProviding, calendar: Calendar,
-        clock: @escaping @Sendable () -> Date
+        rest: ServiceRest? = nil, provider: @escaping @Sendable (GeoCoordinate) -> any WeatherProviding,
+        calendar: Calendar, clock: @escaping @Sendable () -> Date
     ) {
         self.store = store
         self.container = container
         self.cache = cache
         self.budget = budget
+        self.rest = rest
         self.provider = provider
         self.calendar = calendar
         self.clock = clock
@@ -236,7 +239,8 @@ public struct WidgetLoader {
             )
         }
         let forecastStore = ForecastStore(
-            provider: provider(place.coordinate), cache: cache, budget: budget, calendar: calendar, clock: clock)
+            provider: provider(place.coordinate), cache: cache, budget: budget, rest: rest, calendar: calendar,
+            clock: clock)
         let snapshot = await forecastStore.snapshot(
             center: place.coordinate, radius: preferences.radius(on: now, calendar: calendar).metres, purpose: .widget)
         let profile = preferences.activeProfile

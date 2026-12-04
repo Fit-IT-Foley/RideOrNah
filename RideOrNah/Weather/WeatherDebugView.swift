@@ -129,7 +129,7 @@
                 let group = Bundle.main.object(forInfoDictionaryKey: SharedContainer.infoPlistKey) as? String
                 store = ForecastStore(
                     provider: WeatherKitProvider(), cache: ForecastCache(container: .current()),
-                    budget: RequestBudget(suiteName: group), calendar: calendar)
+                    budget: RequestBudget(suiteName: group), rest: ServiceRest(suiteName: group), calendar: calendar)
             case .fixture(let scenario):
                 // A fresh cache each run, so fixtures never mix with live data.
                 let directory = FileManager.default.temporaryDirectory.appending(

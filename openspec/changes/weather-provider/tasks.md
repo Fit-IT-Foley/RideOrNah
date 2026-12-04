@@ -15,8 +15,8 @@ Every test that proves a scenario links to it with `// Scenario: weather-data: <
 ## 3. WeatherKit adapter
 
 - [x] 3.1 Implement `ConditionMapper` (`WeatherCondition` to `HazardFlags`) and alert severity mapping. Verify tests cover every `WeatherCondition` case, failing if a new case appears unmapped.
-- [ ] 3.2 Implement `WeatherKitProvider` with SI conversion and nil for missing alerts (needs Developer Program). Verify on the `RideOrNah iOS 26` simulator that a 25 mi fetch returns 9 samples with hourly data starting 12 h before today.
-- [ ] 3.3 Add the WeatherKit capability to `project.yml` and the entitlements (needs Developer Program). Verify that a signed simulator build gets no authorization errors.
+- [x] 3.2 Implement `WeatherKitProvider` with SI conversion and nil for missing alerts (needs Developer Program). Verify on the `RideOrNah iOS 26` simulator that a 25 mi fetch returns 9 samples with hourly data starting 12 h before today. Checked 2026-12-04: 9 samples of 180 hours each, starting at 12:00 the day before.
+- [x] 3.3 Add the WeatherKit capability to `project.yml` and the entitlements (needs Developer Program). Verify that a signed simulator build gets no authorization errors. Checked 2026-12-04, after WeatherKit was also ticked under App Services (see `docs/app-store-connect.md`): no authorization errors in the log.
 
 ## 4. Cache, budget and store
 
@@ -29,7 +29,7 @@ Every test that proves a scenario links to it with `// Scenario: weather-data: <
 
 ## 5. App wiring, attribution and docs
 
-- [ ] 5.1 Implement `WeatherAttributionStore` and `WeatherAttributionView` (mark for the current appearance plus a legal link). In fixture mode, the store serves a bundled test mark with Apple's legal URL. Verify a UI test linked to "Verdict screen" finds the mark and the link on the DEBUG pipeline screen. Live attribution data needs the Developer Program, so check it on the `RideOrNah iOS 26` simulator (needs Developer Program).
+- [x] 5.1 Implement `WeatherAttributionStore` and `WeatherAttributionView` (mark for the current appearance plus a legal link). In fixture mode, the store serves a bundled test mark with Apple's legal URL. Verify a UI test linked to "Verdict screen" finds the mark and the link on the DEBUG pipeline screen. Live attribution data needs the Developer Program, so check it on the `RideOrNah iOS 26` simulator (needs Developer Program). Checked 2026-12-04: Today shows the live Apple Weather mark, and its link opens Apple's WeatherKit data sources page.
 - [x] 5.2 Add the DEBUG pipeline screen (inputs: coordinate, radius, source, placeholder profile; outputs: request count, outcome, freshness, verdict, breaches, direction summary). Verify a UI test linked to "Debug fixture" launches with the "storm to the north" fixture and finds thunderstorm breaches to the north and a request count of 0. It must pass with `make test` on the `RideOrNah iOS 26` and `RideOrNah iOS 27` simulators.
 - [x] 5.3 Add a `RideOrNahRelease` scheme and `make test-release`, which runs UI tests against a Release build, and run it in CI's UI test jobs. Add a UI test linked to "Release build" that launches with the fixture arguments and finds no debug weather screen and no fixture data. Verify it passes with `make test-release`.
 - [x] 5.4 Document WeatherKit setup (App ID capability, propagation delay, fixture launch arguments) and the request-math table in `README.md`. Verify the launch arguments as written select a fixture scenario.

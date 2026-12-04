@@ -38,16 +38,19 @@ final class ForecastController {
     let clock: @Sendable () -> Date
     private let cache: ForecastCache
     private let budget: RequestBudget?
+    /// Shared with the widgets, so neither keeps asking WeatherKit while it's failing.
+    private let rest: ServiceRest?
 
     init(
         app: AppModel, source: Source, clock: @escaping @Sendable () -> Date, cache: ForecastCache,
-        budget: RequestBudget?
+        budget: RequestBudget?, rest: ServiceRest? = nil
     ) {
         self.app = app
         self.source = source
         self.clock = clock
         self.cache = cache
         self.budget = budget
+        self.rest = rest
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) {
             [weak self] _ in
             MainActor.assumeIsolated { self?.handleDayChange() }
@@ -76,7 +79,8 @@ final class ForecastController {
             }
         #endif
         return ForecastController(
-            app: app, source: source, clock: clock, cache: cache, budget: RequestBudget(suiteName: group))
+            app: app, source: source, clock: clock, cache: cache, budget: RequestBudget(suiteName: group),
+            rest: ServiceRest(suiteName: group))
     }
 
     static func parseLocal(_ text: String) -> Date? {
@@ -134,14 +138,19 @@ final class ForecastController {
         let radius = preferences.radius(on: now, calendar: calendar)
         let store = ForecastStore(
             provider: provider(center: place.coordinate), cache: cache,
-            budget: isLive ? budget : nil, calendar: calendar, clock: clock)
+            budget: isLive ? budget : nil, rest: isLive ? rest : nil, calendar: calendar, clock: clock)
         let snapshot = await store.snapshot(center: place.coordinate, radius: radius.metres, purpose: purpose)
         if snapshot.outcome == .alreadyCurrent { message = "Already up to date" }
         self.snapshot = snapshot
         evaluate()
         if snapshot.networkRequests > 0 { WidgetReloader.reload() }
         if purpose != .background { await onRefreshed?() }
-        if isLive, attribution == .fixture, let live = try? await WeatherAttributionInfo.live() { attribution = live }
+        // The attribution comes from WeatherKit too, so it waits out a rest like any other request.
+        if isLive, attribution == .fixture, rest?.isResting(now: clock()) != true,
+            let live = try? await WeatherAttributionInfo.live()
+        {
+            attribution = live
+        }
     }
 
     /// Called after each foreground or manual refresh, so notifications can be rebuilt.
@@ -156,7 +165,7 @@ final class ForecastController {
         let now = clock()
         let store = ForecastStore(
             provider: provider(center: place.coordinate), cache: cache, budget: isLive ? budget : nil,
-            calendar: calendar, clock: clock)
+            rest: isLive ? rest : nil, calendar: calendar, clock: clock)
         let snapshot = await store.snapshot(
             center: place.coordinate, radius: preferences.radius(on: now, calendar: calendar).metres,
             purpose: .background)

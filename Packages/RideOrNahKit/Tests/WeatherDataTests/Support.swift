@@ -24,12 +24,13 @@ final class TestClock: @unchecked Sendable {
     var function: @Sendable () -> Date { { self.now } }
 }
 
-/// Records every request, can fail chosen points, and tracks how many run at once.
+/// Records every request, can fail chosen points, and tracks how many run at once and in what order.
 final class RecordingProvider: WeatherProviding, @unchecked Sendable {
     private let lock = NSLock()
     private var calls: [(RoundedCoordinate, DateInterval)] = []
     private var inFlight = 0
     private var peak = 0
+    private var log: [String] = []
     var failing: [RoundedCoordinate: WeatherSourceError] = [:]
     var failEverything: WeatherSourceError?
     var withoutAlerts: Set<RoundedCoordinate> = []
@@ -38,17 +39,23 @@ final class RecordingProvider: WeatherProviding, @unchecked Sendable {
     var requestCount: Int { lock.withLock { calls.count } }
     var requestedHours: [DateInterval] { lock.withLock { calls.map(\.1) } }
     var peakConcurrency: Int { lock.withLock { peak } }
+    /// "start <key>" and "end <key>" for each request, in order.
+    var events: [String] { lock.withLock { log } }
 
     func forecast(at coordinate: RoundedCoordinate, hours: DateInterval, days: DateInterval)
         async throws(WeatherSourceError) -> PointForecast
     {
         lock.withLock {
             calls.append((coordinate, hours))
+            log.append("start \(coordinate.key)")
             inFlight += 1
             peak = max(peak, inFlight)
         }
         try? await Task.sleep(for: .milliseconds(5))
-        lock.withLock { inFlight -= 1 }
+        lock.withLock {
+            inFlight -= 1
+            log.append("end \(coordinate.key)")
+        }
         if let error = failEverything ?? lock.withLock({ failing[coordinate] }) { throw error }
         return PointForecast(
             hours: [Self.hour(hours.start)], days: [DaySun(day: days.start, sunrise: nil, sunset: nil)],
@@ -71,11 +78,12 @@ struct StoreHarness {
 
     var cache: ForecastCache { ForecastCache(directory: directory) }
     var budget: RequestBudget { RequestBudget(suiteName: suite) }
+    var rest: ServiceRest { ServiceRest(suiteName: suite) }
 
     func store(provider: (any WeatherProviding)? = nil) -> ForecastStore {
         ForecastStore(
-            provider: provider ?? self.provider, cache: cache, budget: budget, calendar: TestTime.calendar,
-            clock: clock.function)
+            provider: provider ?? self.provider, cache: cache, budget: budget, rest: rest,
+            calendar: TestTime.calendar, clock: clock.function)
     }
 
     func points(radius: Double = 40_000) -> [SamplePoint] {

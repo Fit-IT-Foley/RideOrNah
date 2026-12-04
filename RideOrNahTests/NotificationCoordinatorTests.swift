@@ -36,7 +36,8 @@ struct NotificationCoordinatorTests {
         #expect(center.pending.count == 3)
         #expect(center.pending.values.allSatisfy { Self.hourMinute($0.date) == [5, 45] })
         #expect(coordinator.next?.fireDate == Self.june(8, 5, 45))
-        #expect(coordinator.next?.body.hasPrefix("Ride") == true)
+        #expect(coordinator.next?.title == "Ride today")
+        #expect(center.pending.values.contains { $0.title == "Ride today" && $0.body.hasPrefix("Clear") })
     }
 
     // Scenario: ride-notifications: Refresh runs in time
@@ -53,7 +54,7 @@ struct NotificationCoordinatorTests {
         await coordinator.backgroundRefresh()
         #expect(coordinator.forecast.snapshot?.fetchedAt == Self.june(8, 5, 20))
         #expect(coordinator.next?.fireDate == Self.june(8, 6, 30))
-        #expect(coordinator.next?.body.hasPrefix("Ride") == true)
+        #expect(coordinator.next?.title == "Ride today")
         #expect(coordinator.next?.body.contains("Based on") == false)
     }
 

@@ -56,10 +56,18 @@ struct WatchSenderTests {
 
 @MainActor
 struct WatchStoreTests {
-    static let now = Date()
+    /// A fixed time and time zone, so nothing depends on when or where the tests run. With the
+    /// real clock, a run that crossed midnight UTC on CI failed "Receiving results".
+    static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        return calendar
+    }()
+    /// Monday 8 June 2026, 12:00 New York.
+    static let now = calendar.date(from: DateComponents(year: 2026, month: 6, day: 8, hour: 12))!
 
     static func results() -> WatchResults {
-        let day = Calendar.current.startOfDay(for: now)
+        let day = calendar.startOfDay(for: now)
         return WatchResults(
             fetchedAt: now, hasAccess: true, profileName: "My Bike", placeName: "Home",
             days: [
@@ -85,7 +93,7 @@ struct WatchStoreTests {
         #expect(store.results == Self.results())
         #expect(reloads == 1)
         #expect(WatchStore(defaults: defaults).results == Self.results())
-        let content = WatchPresenter(formatter: DisplayFormatter(units: .imperial, calendar: .current))
+        let content = WatchPresenter(formatter: DisplayFormatter(units: .imperial, calendar: Self.calendar))
             .content(store.results, now: Self.now)
         #expect(content.word == "NAH")
         store.receive(Data("not results".utf8))
@@ -103,7 +111,7 @@ struct WatchStoreTests {
     // Scenario: watch-app: Wrist down
     @Test("Wrist down")
     func wristDown() throws {
-        var content = WatchPresenter(formatter: DisplayFormatter(units: .imperial, calendar: .current))
+        var content = WatchPresenter(formatter: DisplayFormatter(units: .imperial, calendar: Self.calendar))
             .content(Self.results(), now: Self.now)
         #expect(content.placeName == "Home")
         let withPlace = WatchComplicationView(content: content, family: .accessoryRectangular)

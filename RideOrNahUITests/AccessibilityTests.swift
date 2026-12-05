@@ -19,7 +19,7 @@ final class AccessibilityTests: XCTestCase {
             let text = app.descendants(matching: .any)[identifier]
             XCTAssertTrue(text.waitForExistence(timeout: 15), "\(identifier) is missing")
             // The spec allows scrolling at this size; the element must fit once scrolled to.
-            for _ in 0..<6 where !window.frame.contains(text.frame) { app.swipeUp() }
+            scroll(text, intoView: window)
             XCTAssertTrue(window.frame.contains(text.frame), "\(identifier) runs off screen")
         }
 
@@ -27,6 +27,19 @@ final class AccessibilityTests: XCTestCase {
         screenshot.name = "Largest text size"
         screenshot.lifetime = .keepAlways
         add(screenshot)
+    }
+
+    /// Scrolls in short drags that hold still before lifting, so there's no momentum to carry the
+    /// element past the screen while its frame is read. A swipe could overshoot, which made the
+    /// largest-text test flaky on CI.
+    @MainActor
+    func scroll(_ element: XCUIElement, intoView window: XCUIElement) {
+        let upper = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        let lower = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+        for _ in 0..<12 where !window.frame.contains(element.frame) {
+            let (from, to) = element.frame.midY > window.frame.midY ? (lower, upper) : (upper, lower)
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
     }
 
     // Hosted CI simulators ignore device appearance changes, so CI sets CI=true and skips this;

@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "RiderSettings", targets: ["RiderSettings"]),
         .library(name: "Entitlements", targets: ["Entitlements"]),
         .library(name: "Presentation", targets: ["Presentation"]),
+        .library(name: "LiveRain", targets: ["LiveRain"]),
     ],
     targets: [
         .target(name: "SharedContainer"),
@@ -23,13 +24,17 @@ let package = Package(
         .testTarget(name: "WeatherDataTests", dependencies: ["WeatherData"]),
         .target(name: "RiderSettings", dependencies: ["VerdictEngine", "WeatherData"]),
         .testTarget(name: "RiderSettingsTests", dependencies: ["RiderSettings", "VerdictEngine", "WeatherData"]),
+        .target(name: "LiveRain", dependencies: ["WeatherData"]),
+        .testTarget(name: "LiveRainTests", dependencies: ["LiveRain", "WeatherData"]),
         .target(name: "Entitlements"),
         .testTarget(name: "EntitlementsTests", dependencies: ["Entitlements"]),
         .target(
             name: "Presentation",
-            dependencies: ["VerdictEngine", "WeatherData", "RiderSettings", "Entitlements", "SharedContainer"]),
+            dependencies: [
+                "VerdictEngine", "WeatherData", "RiderSettings", "Entitlements", "SharedContainer", "LiveRain",
+            ]),
         .testTarget(
             name: "PresentationTests",
-            dependencies: ["Presentation", "VerdictEngine", "WeatherData", "RiderSettings", "Entitlements"]),
+            dependencies: ["Presentation", "VerdictEngine", "WeatherData", "RiderSettings", "Entitlements", "LiveRain"]),
     ]
 )

@@ -2,20 +2,20 @@
 
 ## 1. LiveRain module: tiles, scale, coverage and services
 
-- [ ] 1.1 Add the `LiveRain` target and its `LiveRainTests` to `Packages/RideOrNahKit/Package.swift`, depending on `WeatherData`. Add `TileID` and `WebMercator`: tile for a coordinate, tile bounds, pixel coordinates, tiles covering a radius, and zoom per radius (8 up to 40 km, 7 at 80 km, 6 at 160 km). Verify with tests: Denver at z7 is tile (26, 48), and a 40 km radius at 45°N needs at most 9 tiles. Link `live-rain: Zooming in past radar detail` (the zoom never exceeds 8, about 0.6 km per pixel at 45°N).
-- [ ] 1.2 Add `RainScale`:
+- [x] 1.1 Add the `LiveRain` target and its `LiveRainTests` to `Packages/RideOrNahKit/Package.swift`, depending on `WeatherData`. Add `TileID` and `WebMercator`: tile for a coordinate, tile bounds, pixel coordinates, tiles covering a radius, and zoom per radius (8 up to 40 km, 7 at 80 km, 6 at 160 km). Verify with tests: Denver at z7 is tile (26, 48), and a 40 km radius at 45°N needs at most 9 tiles. Link `live-rain: Zooming in past radar detail` (the zoom never exceeds 8, about 0.6 km per pixel at 45°N).
+- [x] 1.2 Add `RainScale`:
   - bands at 15, 20, 30, 35, 40, 45, 50 and 60 dBZ
   - the strength groups
   - Marshall–Palmer dBZ ↔ mm/h
   - key edge labels in in/h and mm/h
 
   Verify with tests linking `live-rain: Rain key in the rider's units` and `live-rain: Rain key in metric`.
-- [ ] 1.3 Add `RainCoverage`:
+- [x] 1.3 Add `RainCoverage`:
   - regions: contiguous US, Canada, Alaska, Hawaii, and Puerto Rico with the US Virgin Islands
   - `services(at:)`, in the order IEM → GeoMet → MRMS, skipping services that don't cover the point
 
   Verify with tests: Denver gives all three, Toronto gives GeoMet then MRMS, Anchorage gives MRMS only, and London gives none.
-- [ ] 1.4 Add `RainService` with each service's frame-list request and parser, tile request, credit and licence link. Verify with tests against responses captured on 2026-12-06:
+- [x] 1.4 Add `RainService` with each service's frame-list request and parser, tile request, credit and licence link. Verify with tests against responses captured on 2026-12-06:
   - IEM `n0q_0.json` gives 13 frames 5 minutes apart.
   - GeoMet's time dimension gives 6-minute frames.
   - MRMS query times are de-duplicated.
@@ -23,7 +23,7 @@
   - An unparseable listing throws.
 
   Link `live-rain: Frame without a known time`.
-- [ ] 1.5 Add the decoders and `RainTile`:
+- [x] 1.5 Add the decoders and `RainTile`:
   - IEM's N0Q color table, exact
   - GeoMet's 14 discrete classes, converted with Z = 200R^1.6
   - MRMS nearest color with a distance cap
@@ -33,8 +33,8 @@
 
 ## 2. Loading: frames, fallback, rest, budget and cache
 
-- [ ] 2.1 Add `RainTileCache` (directory per service and frame, purge over 2 hours) and `RainTileBudget` (2,000 per local day, its own keys). Verify with tests linking `live-rain: Old rain tiles deleted` and `live-rain: Rain budget and forecasts` (spending the rain budget leaves `RequestBudget` untouched).
-- [ ] 2.2 Add `RainFetching`, `RainServiceRest` and the `RainLoader` actor:
+- [x] 2.1 Add `RainTileCache` (directory per service and frame, purge over 2 hours) and `RainTileBudget` (2,000 per local day, its own keys). Verify with tests linking `live-rain: Old rain tiles deleted` and `live-rain: Rain budget and forecasts` (spending the rain budget leaves `RequestBudget` untouched).
+- [x] 2.2 Add `RainFetching`, `RainServiceRest` and the `RainLoader` actor:
   - listings, choosing the first fresh service, keeping the freshest when every one is old
   - rest for 15 minutes or `Retry-After`
   - offline handling
@@ -44,15 +44,15 @@
   - `live-rain: Live radar in Alaska`, `live-rain: Live radar in Canada` and `live-rain: Live radar outside North America`
   - `live-rain: Silent switch in Canada`, `live-rain: Late frames in the US`, `live-rain: First rain service back` and `live-rain: Failed rain service rests`
   - `live-rain: Offline is not a rain service failure` and `live-rain: Every rain service failing`
-- [ ] 2.3 Add tile loading to `RainLoader`. It reads the cache first, reserves budget per request, and loads the newest frame alone unless older stops are asked for. Verify with tests linking:
+- [x] 2.3 Add tile loading to `RainLoader`. It reads the cache first, reserves budget per request, and loads the newest frame alone unless older stops are asked for. Verify with tests linking:
   - `live-rain: Live radar opens on the newest frame`, `live-rain: Playing the last hour` and `live-rain: Playing the loop again`
-  - `live-rain: Rain budget spent` and `live-rain: Rain frame too old to show`
-- [ ] 2.4 Add `RainFixture`: synthetic listings and tiles for real request URLs, and the scenarios `storm`, `dry`, `lightOnly`, `old`, `offline`, `unavailable`, `iemDown` and `budgetSpent`, placed relative to the requested location. Verify with a test that `storm` decodes to light rain at the center and a heavy cell 13 mi (21 km) NW.
+  - `live-rain: Rain budget spent`
+- [x] 2.4 Add `RainFixture`: synthetic listings and tiles for real request URLs, and the scenarios `storm`, `dry`, `lightOnly`, `old`, `offline`, `unavailable`, `iemDown` and `budgetSpent`, placed relative to the requested location. Verify with a test that `storm` decodes to light rain at the center and a heavy cell 13 mi (21 km) NW.
 
 ## 3. Storm cells and tracks
 
-- [ ] 3.1 Add `RainMosaic` (sampling bands by coordinate across tiles; the strongest band within a distance) and `StormCells` (8-connected components at band 4 or above, at least 6 pixels, with a dBZ-weighted centroid). Verify with tests on synthetic tiles: two separated blobs give two cells, and a 3-pixel blob gives none.
-- [ ] 3.2 Add `StormTracker`:
+- [x] 3.1 Add `RainMosaic` (sampling bands by coordinate across tiles; the strongest band within a distance) and `StormCells` (8-connected components at band 4 or above, at least 6 pixels, with a dBZ-weighted centroid). Verify with tests on synthetic tiles: two separated blobs give two cells, and a 3-pixel blob gives none.
+- [x] 3.2 Add `StormTracker`:
   - matching across frames within 110 km/h × Δt + 3 km
   - least-squares velocity
   - tracked at 3 or more frames over 10 minutes or more, stationary below 5 km/h
@@ -62,17 +62,17 @@
 
 ## 4. Words: Live radar content and playback
 
-- [ ] 4.1 Add `LiveRadarPresenter` and `LiveRadarContent` to `Presentation`:
+- [x] 4.1 Add `LiveRadarPresenter` and `LiveRadarContent` to `Presentation`:
   - answer line, status chip, no-data card
   - stops with labels and spoken values
   - credit and key, Near you rows, and cell descriptions in the rider's units
 
   Verify with Presentation tests linking:
   - `live-rain: Rain near you`, `live-rain: Near you in metric`, `live-rain: Dry near you` and `live-rain: Only light rain nearby`
-  - `live-rain: Moving back half an hour`, `live-rain: Old rain frame`, `live-rain: Rain offline with a recent frame` and `live-rain: What each strength means`
+  - `live-rain: Moving back half an hour`, `live-rain: Old rain frame`, `live-rain: Rain offline with a recent frame`, `live-rain: Rain frame too old to show` and `live-rain: What each strength means`
   - `live-rain: Iowa Environmental Mesonet credit` and `live-rain: Environment Canada credit`
   - `live-rain: Live radar timeline read aloud`, `live-rain: Storm cell read aloud` and `live-rain: Unavailable radar read aloud`
-- [ ] 4.2 Add `RadarPlayback`: hour stepping that wraps, frame stepping that holds two ticks on the newest, and stopping on select. Verify with tests linking `ride-radar: Playing the day`, `ride-radar: Play wraps to the first hour` and `ride-radar: Selecting an hour stops playback`.
+- [x] 4.2 Add `RadarPlayback`: hour stepping that wraps, frame stepping that holds two ticks on the newest, and stopping on select. Verify with tests linking `ride-radar: Playing the day`, `ride-radar: Play wraps to the first hour` and `ride-radar: Selecting an hour stops playback`.
 
 ## 5. App: rain controller and network
 

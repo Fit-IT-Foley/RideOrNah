@@ -43,14 +43,16 @@ public struct StormTrack: Sendable, Equatable, Identifiable {
             let leftEast = -velocity.north / speed
             let leftNorth = velocity.east / speed
             return start.offset(
-                east: velocity.east * seconds + leftEast * lateral, north: velocity.north * seconds + leftNorth * lateral)
+                east: velocity.east * seconds + leftEast * lateral,
+                north: velocity.north * seconds + leftNorth * lateral)
         }
         func spread(_ minutes: Double) -> Double {
             let reach = (velocity.east * velocity.east + velocity.north * velocity.north).squareRoot() * minutes * 60
             return reach * tan(StormTracker.coneHalfAngle * .pi / 180) + StormTracker.coneSpread
         }
         return StormPath(
-            start: start, end: point(30, lateral: 0), cone: [start, point(30, lateral: spread(30)), point(30, lateral: -spread(30))],
+            start: start, end: point(30, lateral: 0),
+            cone: [start, point(30, lateral: spread(30)), point(30, lateral: -spread(30))],
             mark: [point(15, lateral: spread(15)), point(15, lateral: -spread(15))])
     }
 }
@@ -74,6 +76,9 @@ public enum StormTracker {
     static let minimumSpan: TimeInterval = 10 * 60
     /// 5 km/h.
     public static let stationaryBelow = 5 / 3.6
+    /// A track whose positions stray further than this from a straight line at steady speed
+    /// isn't one cell moving: it gets no velocity, so no path.
+    static let wobble = 2_500.0
     static let coneHalfAngle = 15.0
     static let coneSpread = 2_000.0
 
@@ -131,6 +136,13 @@ public enum StormTracker {
         guard variance > 0 else { return nil }
         let east = samples.map { ($0.t - meanT) * ($0.east - meanE) }.reduce(0, +) / variance
         let north = samples.map { ($0.t - meanT) * ($0.north - meanN) }.reduce(0, +) / variance
+        guard (east * east + north * north).squareRoot() <= fastest else { return nil }
+        let misfit = samples.map { sample -> Double in
+            let de = sample.east - (meanE + east * (sample.t - meanT))
+            let dn = sample.north - (meanN + north * (sample.t - meanT))
+            return de * de + dn * dn
+        }
+        guard (misfit.reduce(0, +) / Double(samples.count)).squareRoot() <= wobble else { return nil }
         return (east, north)
     }
 }

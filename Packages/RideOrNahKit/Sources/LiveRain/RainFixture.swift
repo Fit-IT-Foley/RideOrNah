@@ -9,7 +9,8 @@
     /// Storms are placed relative to `center`, so any location works.
     public final class RainFixture: RainFetching, @unchecked Sendable {
         public enum Scenario: String, Sendable, CaseIterable {
-            /// Light rain here, and a heavy cell 13 mi (21 km) NW moving east at 15 mph (24 km/h).
+            /// Light rain here, a heavy cell 13 mi (21 km) NW and another 20 mi (32 km) NE, both
+            /// moving east at 15 mph (24 km/h).
             case storm
             case dry
             /// Dry here; the nearest rain is light, 8 mi (13 km) south.
@@ -75,7 +76,7 @@
 
         public func tileRequests() -> [URL] { requested.filter(Self.isTile) }
 
-        static func isTile(_ url: URL) -> Bool {
+        public static func isTile(_ url: URL) -> Bool {
             url.path().contains("/cache/tile.py/") || url.path().hasSuffix("/exportImage")
                 || (url.query()?.contains("GetMap") ?? false)
         }
@@ -117,7 +118,8 @@
         func listing(_ service: RainService, newest: Date) -> Data {
             switch service {
             case .iem:
-                return Data(#"{"meta": {"product": "N0Q", "site": "USCOMP", "valid": "\#(RainService.iso(newest))"}}"#.utf8)
+                return Data(
+                    #"{"meta": {"product": "N0Q", "site": "USCOMP", "valid": "\#(RainService.iso(newest))"}}"#.utf8)
             case .geomet:
                 let start = RainService.iso(newest.addingTimeInterval(-3 * 3600))
                 let end = RainService.iso(newest)
@@ -188,9 +190,13 @@
             case .storm, .old, .iemDown, .budgetSpent:
                 let reference = Self.newestFrame(.iem, now: clock(), age: scenario == .old ? 45 * 60 : 5 * 60)
                 let diagonal = Self.cellDistance / 2.0.squareRoot()
+                let farDiagonal = 20 * 1_609.344 / 2.0.squareRoot()
                 let drift = Self.cellSpeed * time.timeIntervalSince(reference)
-                let cell = center.offset(east: -diagonal + drift, north: diagonal)
-                let distance = coordinate.distance(to: cell)
+                let cells = [
+                    center.offset(east: -diagonal + drift, north: diagonal),
+                    center.offset(east: farDiagonal + drift, north: farDiagonal),
+                ]
+                let distance = cells.map { coordinate.distance(to: $0) }.min() ?? .infinity
                 if distance <= 2_000 { return 6 }
                 if distance <= 3_500 { return 4 }
                 return coordinate.distance(to: center) <= 4_000 ? 2 : 0

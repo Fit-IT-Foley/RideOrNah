@@ -63,9 +63,10 @@
 - Rain is drawn in a `Canvas` laid over the `Map`, positioned through `MapProxy`:
   - Because the camera is north-up with no pitch, each Web Mercator tile is an axis-aligned rectangle between `proxy.convert(northWest)` and `proxy.convert(southEast)`.
   - The canvas redraws on `onMapCameraChange(.continuous)`, as the area buttons already do.
-  - Rain is drawn at 88% opacity.
+  - Rain is drawn at 88% opacity, smoothed when a tile is enlarged.
 - In Live radar, the canvas also draws area outlines when Ride areas is on (the `MapPolygon`s would sit under the rain), and storm paths. Area pills and storm-cell hit targets stay as SwiftUI buttons over the canvas.
-- In Quick glance, areas stay `MapPolygon`s, and storm paths go on the same canvas.
+- Quick glance draws its areas on the same canvas, so "Roads" off can lay a ground-colored scrim over the base map under every overlay. MapKit has no road-free style.
+- The map is 600 pt tall inside the scrolling screen, so it zooms with a pinch only. A one-finger swipe scrolls the screen instead of panning the map, and the camera stays fitted to the radius. Zooming out loads the extra tiles it reveals.
 - *Alternative considered:* rewriting the map as `MKMapView` with an `MKTileOverlay`. Rejected for this change, because it rewrites the shipped map and its UI tests to get a feature the canvas gives us. Revisit if panning performance on old devices suffers.
 
 ### One zoom per radius, enlarged when zooming in
@@ -90,12 +91,13 @@
 - `RainTile` keeps bands, not colors, so the analysis and the drawing share one source. The app passes the design palette (`Theme.rainBands`) when rendering.
 
 ### Storm cells and tracks
-- **Cells** are 8-connected components of pixels at band 4 or above (35 dBZ), at least 6 pixels in size, found in the analysis mosaic of each loaded frame. Each cell has:
+- **Cells** are 8-connected components of pixels at band 4 or above (35 dBZ), at least 25 pixels (about 5 km² at zoom 8, so speckle in widespread rain doesn't count), found in the analysis mosaic of each loaded frame. Each cell has:
   - a centroid weighted by dBZ
   - its strongest band
   - a strength
 - **Tracking** goes back from the newest frame. Each cell matches the nearest cell in the previous loaded frame within `110 km/h × Δt + 3 km`, greedily by distance, with each earlier cell used once.
-- A **track** needs 3 or more frames spanning at least 10 minutes. Its velocity is a least-squares fit of positions against time, in local east/north metres.
+- A **track** needs 3 or more frames spanning at least 10 minutes. Its velocity is a least-squares fit of positions against time, in local east/north metres. A fit faster than 110 km/h, or whose positions stray more than 2.5 km (RMS) from it, isn't one cell moving: it gets no velocity and no path.
+- The map draws storm paths and cell targets only for cells within the radius, the same ones Near you lists. Probed against live IEM data on 2026-12-06, during widespread rain over New York.
 - A track slower than 5 km/h is **stationary**: it gets no path, and Near you says "Not moving".
 - **Paths** start at the newest centroid and run 30 minutes along the velocity. The cone widens ±15° plus 2 km, with a mark at 15 minutes.
 - With storm paths on, frames back 30 minutes (7 stops) are fetched for the analysis set. A played loop adds the rest, so tracks use up to an hour.

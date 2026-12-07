@@ -63,4 +63,17 @@ The Radar boards draw the ride radius on a dark Apple Maps map, split into one a
 - **Hour strip:** one bar per hour, 6 pt tall plus up to 34 pt for its share of Ride areas, the selected bar at full strength and the rest at 42%. Accent ticks mark ride-window hours, `Theme.darkHours` shades before sunrise and after sunset from the exact minute, and a 28 pt `ink` thumb with an accent ring sits on the selected hour. VoiceOver hears it as a slider that says each hour, its notes and its Ride count.
 - **Clear line:** the hour as a section label, then "Clear to the …" in condensed bold with the directions in accent.
 
+### Quick glance and Live radar
+
+The board "Radar — Quick glance, Live radar, Velocity" (5 Dec) adds a view switch over the map. Velocity is a separate change and isn't built yet.
+
+- **View switch:** a segmented control, Quick glance | Live radar, under the place chips. Radar opens on the view last used.
+- **Map:** full width and 600 pt tall, zooming with a pinch only so a one-finger swipe scrolls the screen. The areas, rain, ring and storm paths are drawn on a canvas over the muted Apple Maps base. "Roads" off lays a ground scrim at 62% over the base map.
+- **Layer chips:** glass capsules along the map's top with a check box: Storm paths and Roads in Quick glance, plus Ride areas in Live radar. Each view keeps its own. The amber `Theme.stale` chip under them says when the radar is old or paused.
+- **Time panel:** a glass panel inside the map's bottom edge, with Play/Pause (44 pt), the big time, a note and a summary, then the view's strip. Quick glance uses the hour strip without its legend, which moves to the key card. Live radar uses `FrameScrubber`: 13 stops from −60m to Latest, each bar in the color of that frame's strongest rain.
+- **Rain colors:** `Theme.rainBands`, eight NWS-style bands from 15 to 60+ dBZ (#2D7FC1, #25B24A, #127A32, #F2DE1B, #F59A1F, #E2311D, #A3101C, #D23FE0), drawn at 88%. Every service is decoded onto these bands.
+- **Storm paths:** a white cone at 10% with a 1.3 pt ink edge, a dot at the cell and a mark at 15 minutes. A selected cell gets a dashed ink ring. Cells are 48 pt targets.
+- **Map marks:** a pulsing YOU marker when ride areas are off, a north arrow, and a 10 mi (10 km) scale bar.
+- **Cards:** Quick glance shows its key, then the area's reasons. Live radar shows the rain key (scale, rates at the band edges in the rider's units, what each strength means, storm paths), then Near you, then the service's credit and the Apple Weather mark. Without radar, a glass card sits in the middle of the map, Play and the strip are disabled, and Near you hides.
+
 Screens the canvas doesn't draw (first-run setup, settings, profiles, locations, paywall, widgets, watch) use the same tokens and components.

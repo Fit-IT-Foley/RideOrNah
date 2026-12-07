@@ -76,6 +76,6 @@ public struct RainTile: Sendable, Equatable {
             width: size, height: size, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: size * 4,
             space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider,
-            decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+            decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 }

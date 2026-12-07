@@ -107,7 +107,10 @@ struct LoaderTests {
     @Test func retryAfterLongerThanTheRestIsHonoured() async {
         final class RetryLater: RainFetching, @unchecked Sendable {
             func data(from url: URL) async throws -> (Data, HTTPURLResponse) {
-                (Data(), HTTPURLResponse(url: url, statusCode: 429, httpVersion: nil, headerFields: ["Retry-After": "1800"])!)
+                (
+                    Data(),
+                    HTTPURLResponse(url: url, statusCode: 429, httpVersion: nil, headerFields: ["Retry-After": "1800"])!
+                )
             }
         }
         let clock = TestClock(Times.at(14, 0))

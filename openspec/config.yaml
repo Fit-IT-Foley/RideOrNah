@@ -10,14 +10,21 @@ context: |
 
   Hard constraints (every change must respect these):
   - No backend that we own or pay for. All logic, storage and purchase verification run
-    on the device. The only network destinations are Apple services: WeatherKit,
-    StoreKit/App Store, Apple Maps (place search and map display), and the rider's own
-    iCloud account. Web pages such as the privacy policy open in Safari, outside the app.
+    on the device. The network destinations are Apple services (WeatherKit, StoreKit/App
+    Store, Apple Maps for place search, map display and naming places, and the rider's own
+    iCloud account) and, for the Radar tab's rain and storm paths only, three free radar
+    map services: mesonet.agron.iastate.edu, geo.weather.gc.ca and
+    mapservices.weather.noaa.gov (see the live-rain capability). Any other host needs the
+    owner's approval in a change. Web pages such as the privacy policy open in Safari,
+    outside the app.
   - Collect no user data. No accounts, no analytics, crash-reporting or ad SDKs, no
-    third-party code that makes network calls. App Store privacy label target is
-    "Data Not Collected". Location is used only to request weather. It leaves the device
-    only as rounded coordinates sent to WeatherKit, as saved places synced through the
-    rider's own iCloud, and as search text sent to Apple Maps when the rider looks up a place.
+    third-party code that makes network calls. The App Store privacy label lists Coarse
+    Location only, not linked to the rider and not used for tracking, because radar map
+    services can log the map area viewed (approved by the owner on 2026-12-03). Location
+    is used only for weather. It leaves the device only as rounded coordinates sent to
+    WeatherKit, as saved places synced through the rider's own iCloud, as search text sent
+    to Apple Maps when the rider looks up a place, and as the map area of the radar tiles
+    the Radar requests.
   - Running costs may only grow with paying users. WeatherKit requests are cached and
     budgeted (see the weather-data capability). Any feature that adds weather requests
     must say how many.

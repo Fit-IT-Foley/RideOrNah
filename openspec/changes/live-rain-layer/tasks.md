@@ -76,8 +76,8 @@
 
 ## 5. App: rain controller and network
 
-- [ ] 5.1 Add `URLSessionRainFetcher`: ephemeral, no cookies, no URL cache, 10 s timeout, and the app's User-Agent. Verify with an app-hosted test that a built request carries no cookie and the User-Agent, and that the session stores no cookies. Link `app-platform: What a radar service receives`.
-- [ ] 5.2 Add `RainController`:
+- [x] 5.1 Add `URLSessionRainFetcher`: ephemeral, no cookies, no URL cache, 10 s timeout, and the app's User-Agent. Verify with an app-hosted test that a built request carries no cookie and the User-Agent, and that the session stores no cookies. Link `app-platform: What a radar service receives`.
+- [x] 5.2 Add `RainController`:
   - the view and per-view layers in `UserDefaults`
   - visibility from the selected tab and `scenePhase`
   - one cancellable rain task, the 5-minute check, playback, cells and tracks, and selection
@@ -91,25 +91,28 @@
 
 ## 6. App: the redesigned Radar screen
 
-- [ ] 6.1 Add the view switch (Quick glance | Live radar), the answer line per view, the full-width map with layer chips along its top, and the status chip under them. Ride areas, storm paths and roads apply per view. Keep the `radar.hour`, `radar.area.*`, `radar.clear` and `radar.map` identifiers. Verify that the existing ride-radar UI tests pass unchanged.
-- [ ] 6.2 Draw rain, Live radar's area outlines and storm paths on a canvas over the map through `MapProxy`. Add storm-cell buttons (48×48 pt) with a dashed selection ring, the YOU marker (hidden while ride areas show), a north arrow and a 10 mi (16 km) scale bar. Verify with a UI test on the `storm` fixture linking `live-rain: Opening Live radar`: rain is shown, with the observed time and the Iowa credit.
-- [ ] 6.3 Move the timeline into a glass panel inside the map:
+- [x] 6.1 Add the view switch (Quick glance | Live radar), the answer line per view, the full-width map with layer chips along its top, and the status chip under them. Ride areas, storm paths and roads apply per view. Keep the `radar.hour`, `radar.area.*`, `radar.clear` and `radar.map` identifiers. Verify that the existing ride-radar UI tests pass unchanged.
+- [x] 6.2 Draw rain, Live radar's area outlines and storm paths on a canvas over the map through `MapProxy`. Add storm-cell buttons (48×48 pt) with a dashed selection ring, the YOU marker (hidden while ride areas show), a north arrow and a 10 mi (16 km) scale bar. Verify with a UI test on the `storm` fixture linking `live-rain: Opening Live radar`: rain is shown, with the observed time and the Iowa credit.
+- [x] 6.3 Move the timeline into a glass panel inside the map:
   - Play/Pause, the big time, the note and the summary
   - Quick glance's hour strip with Play
   - Live radar's 13-stop strip, with bars in band colors, the `−60m … Latest` ticks and a spoken value
 
   Verify with UI tests: Play in Quick glance moves the hour and Pause stops it; Live radar's slider reads the latest time. Re-run the ride-radar UI tests.
-- [ ] 6.4 Add the rain key card and the Near you card (tappable rows synced with the map, hidden without radar), then the credit line and the Apple Weather mark. Add the no-data card in the map, which disables Play and the slider. Verify with UI tests linking `live-rain: Near you without radar` (`offline` fixture) and `live-rain: Live radar outside North America` (`unavailable` fixture). Also check that the `storm` fixture shows "Heavy rain · 13 mi NW" in Near you.
+- [x] 6.4 Add the rain key card and the Near you card (tappable rows synced with the map, hidden without radar), then the credit line and the Apple Weather mark. Add the no-data card in the map, which disables Play and the slider. Verify with UI tests linking `live-rain: Near you without radar` (`offline` fixture) and `live-rain: Live radar outside North America` (`unavailable` fixture). Also check that the `storm` fixture shows "Heavy rain · 13 mi NW" in Near you.
 
 ## 7. Platform, privacy and docs
 
-- [ ] 7.1 Declare Coarse Location (not linked, not tracking, app functionality) in `PrivacyInfo.xcprivacy`, and update `AppBundleTests` linking `app-platform: Manifest present in build`. Update the location purpose string so it no longer says Apple Weather only. Verify with `make test` (the app-hosted tests).
-- [ ] 7.2 Update `openspec/config.yaml`'s network-destination and privacy constraints to name the three radar hosts, for Radar's rain only. Then update `docs/privacy-policy.md`: the hosts, what they receive, and the date. Verify with `openspec validate --all --strict`.
-- [ ] 7.3 Update `docs/manual-checks.md`: "Network destinations" allows the three hosts while Radar shows rain, and "Privacy label" expects Coarse Location, not linked and not tracking. Verify with `make spec-coverage`.
+- [x] 7.1 Declare Coarse Location (not linked, not tracking, app functionality) in `PrivacyInfo.xcprivacy`, and update `AppBundleTests` linking `app-platform: Manifest present in build`. Update the location purpose string so it no longer says Apple Weather only. Verify with `make test` (the app-hosted tests).
+- [x] 7.2 Update `openspec/config.yaml`'s network-destination and privacy constraints to name the three radar hosts, for Radar's rain only. Then update `docs/privacy-policy.md`: the hosts, what they receive, and the date. Verify with `openspec validate --all --strict`.
+- [x] 7.3 Update `docs/manual-checks.md`: "Network destinations" allows the three hosts while Radar shows rain, and "Privacy label" expects Coarse Location, not linked and not tracking. Verify with `make spec-coverage`.
 - [ ] 7.4 At the next App Store submission, with the owner's OK, change the App Store privacy label and update the hosted privacy policy page in `fit-it-foley.github.io` (needs Developer Program). Verify that both match `docs/privacy-policy.md`.
 
 ## 8. Integration
 
-- [ ] 8.1 Simulator check on the iOS 26 and iOS 27 simulators with live services (no fixture): Live radar at a Denver saved place shows IEM rain with its credit, and a Toronto place shows GeoMet's. Compare the CI screenshots with the design board.
+- [x] 8.1 Simulator check with live services (no fixture), done 2026-12-06:
+  - Live radar at the stubbed New York location showed live IEM rain with its credit during widespread rain. That run led to the stricter cell and track rules in design.md.
+  - A live loader probe (not committed) decoded fresh frames from GeoMet at Toronto, MRMS at Anchorage and IEM at Denver.
+  - The fixture screenshots were compared with the design board.
 - [ ] 8.2 Run `make test-kit`, `make build`, `make test` and `openspec validate --all --strict`. All must pass.
 - [ ] 8.3 Run `make spec-coverage CHANGE=live-rain-layer`. It must pass.

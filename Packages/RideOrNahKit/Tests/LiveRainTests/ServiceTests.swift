@@ -6,7 +6,8 @@ import WeatherData
 
 /// Listings as the services answered on 2026-12-06, trimmed to what the parsers read.
 enum Captured {
-    static let iem = #"{"meta": {"vcp": null, "product": "N0Q", "site": "USCOMP", "valid": "2026-12-07T02:40:00Z", "processing_time_secs": 113, "radar_quorum": "143/147"}}"#
+    static let iem =
+        #"{"meta": {"vcp": null, "product": "N0Q", "site": "USCOMP", "valid": "2026-12-07T02:40:00Z", "processing_time_secs": 113, "radar_quorum": "143/147"}}"#
 
     static let geomet = """
         <Layer queryable="1" opaque="0" cascaded="0">
@@ -78,7 +79,8 @@ struct ServiceTests {
     }
 
     @Test func creditsAndLicence() {
-        #expect(RainService.iem.credit == "Radar: NOAA NEXRAD via the Iowa Environmental Mesonet, Iowa State University")
+        #expect(
+            RainService.iem.credit == "Radar: NOAA NEXRAD via the Iowa Environmental Mesonet, Iowa State University")
         #expect(
             RainService.geomet.credit
                 == "Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada."

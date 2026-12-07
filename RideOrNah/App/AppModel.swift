@@ -47,6 +47,8 @@ final class AppModel {
         #if DEBUG
             // UI tests that aren't about setup start with a ready "My Bike" commuter profile.
             if UserDefaults.standard.bool(forKey: "skipFirstRun"), model.needsFirstRun { model.completeQuickSetup() }
+            // `-openTab radar` starts on a tab, for screenshots.
+            if UserDefaults.standard.string(forKey: "openTab") == "radar" { model.selectedTab = .radar }
         #endif
         return model
     }

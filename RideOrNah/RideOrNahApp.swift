@@ -1,3 +1,4 @@
+import SharedContainer
 import SwiftUI
 import UserNotifications
 
@@ -8,6 +9,7 @@ struct RideOrNahApp: App {
     @State private var notifications: NotificationCoordinator
     @State private var access: AccessController
     @State private var calendar: RideCalendar
+    @State private var rain: RainController
     private let router: NotificationRouter
 
     init() {
@@ -19,6 +21,9 @@ struct RideOrNahApp: App {
         access.connect(forecast: forecast, notifications: notifications)
         Task { await access.start() }
         let calendar = RideCalendar(app: model, forecast: forecast)
+        let group = Bundle.main.object(forInfoDictionaryKey: SharedContainer.infoPlistKey) as? String
+        let rain = RainController.live(
+            defaults: group.flatMap(UserDefaults.init(suiteName:)) ?? .standard, forecast: forecast)
         router = NotificationRouter(app: model)
         router.addToCalendar = { calendar.add($0) }
         UNUserNotificationCenter.current().delegate = router
@@ -27,6 +32,7 @@ struct RideOrNahApp: App {
         _notifications = State(initialValue: notifications)
         _access = State(initialValue: access)
         _calendar = State(initialValue: calendar)
+        _rain = State(initialValue: rain)
     }
 
     var body: some Scene {
@@ -37,6 +43,7 @@ struct RideOrNahApp: App {
                 .environment(notifications)
                 .environment(access)
                 .environment(calendar)
+                .environment(rain)
                 .preferredColorScheme(.dark)
         }
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {

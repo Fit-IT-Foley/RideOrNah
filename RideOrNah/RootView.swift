@@ -17,6 +17,7 @@ struct RootView: View {
     @Environment(ForecastController.self) private var forecast
     @Environment(AccessController.self) private var access
     @Environment(RideCalendar.self) private var calendar
+    @Environment(RainController.self) private var rain
     @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
         @State private var showsWeatherDebug = UserDefaults.standard.bool(forKey: "openWeatherDebug")
@@ -57,6 +58,8 @@ struct RootView: View {
             if wasRunning, !isRunning, !access.access.isActive { access.showsPaywall = true }
         }
         .task(id: model.preferences?.activeProfileID) { await forecast.refresh(.foreground) }
+        .onChange(of: model.selectedTab, initial: true) { _, tab in rain.setOnScreen(tab == .radar) }
+        .onChange(of: scenePhase, initial: true) { _, phase in rain.setActive(phase == .active) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 Task {
@@ -95,5 +98,6 @@ struct RootView: View {
                 AccessController(store: StubStore(active: true), container: .current())
             )
             .environment(RideCalendar(app: model, forecast: forecast))
+            .environment(RainController.live(defaults: .standard, forecast: forecast))
     }
 #endif

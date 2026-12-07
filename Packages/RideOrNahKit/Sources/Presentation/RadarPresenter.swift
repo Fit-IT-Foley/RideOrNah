@@ -26,6 +26,12 @@ public struct RadarClearLine: Sendable, Equatable {
     public var highlight: String
     public var tail: String
 
+    public init(lead: String, highlight: String, tail: String) {
+        self.lead = lead
+        self.highlight = highlight
+        self.tail = tail
+    }
+
     public var text: String { lead + highlight + tail }
 }
 

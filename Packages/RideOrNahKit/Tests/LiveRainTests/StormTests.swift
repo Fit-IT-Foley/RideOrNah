@@ -74,7 +74,10 @@ struct StormTests {
         #expect(tracks[0].path == nil)
         // Three frames but only 5 minutes apart in total isn't enough either.
         let close = (0..<3).map { step in
-            (time: Times.at(14, 15).addingTimeInterval(-Double(step) * 150), cells: [Self.cell(east: -Double(step) * 1_000)])
+            (
+                time: Times.at(14, 15).addingTimeInterval(-Double(step) * 150),
+                cells: [Self.cell(east: -Double(step) * 1_000)]
+            )
         }
         #expect(StormTracker.track(close).first?.path == nil)
     }
@@ -86,6 +89,17 @@ struct StormTests {
         #expect(tracks[0].isTracked)
         #expect(tracks[0].isStationary)
         #expect(tracks[0].path == nil)
+    }
+
+    @Test func aWanderingTrackGetsNoPath() {
+        // Speckle matched across frames jumps about instead of moving steadily.
+        let jumps: [Double] = [0, 6_000, -4_000, 7_000, -5_000, 6_000, 0]
+        let frames = jumps.enumerated().map { step, north in
+            (time: Times.at(14, 15).addingTimeInterval(-Double(step) * 300), cells: [Self.cell(east: 0, north: north)])
+        }
+        let track = StormTracker.track(frames)[0]
+        #expect(!track.isTracked)
+        #expect(track.path == nil)
     }
 
     @Test func distantCellsAreNotMatched() {
@@ -127,7 +141,12 @@ struct StormTests {
         }
         let mosaic = try #require(newestMosaic)
         #expect(RainScale.strength(band: mosaic.strongestBand(within: 1_000, of: Places.denver)) == .light)
-        let track = try #require(StormTracker.track(frames).first)
+        let tracks = StormTracker.track(frames)
+        #expect(tracks.count == 2)
+        let track = try #require(
+            tracks.min {
+                Places.denver.distance(to: $0.newest.centroid) < Places.denver.distance(to: $1.newest.centroid)
+            })
         #expect(track.newest.strength == .heavy)
         let miles = Places.denver.distance(to: track.newest.centroid) / 1_609.344
         #expect(abs(miles - 13) < 0.5)

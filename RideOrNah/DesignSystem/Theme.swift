@@ -59,6 +59,18 @@ enum Theme {
     static let areaSelection = ink
     /// Hours before sunrise and after sunset on the radar's timeline.
     static let darkHours = Color(hex: 0x8FB4DA).opacity(0.12)
+
+    /// Live radar's 8 rain bands, NWS-style, weakest first (15–20 … 60+ dBZ).
+    static let rainBands: [UInt32] = [0x2D7FC1, 0x25B24A, 0x127A32, 0xF2DE1B, 0xF59A1F, 0xE2311D, 0xA3101C, 0xD23FE0]
+    /// The bands as tiles draw them, 0xRRGGBBAA at 88%.
+    static let rainPalette: [UInt32] = rainBands.map { $0 << 8 | 0xE0 }
+
+    static func rainBand(_ band: UInt8) -> Color {
+        band == 0 ? Color.white.opacity(0.2) : Color(hex: rainBands[Int(min(band, 8)) - 1])
+    }
+
+    /// The amber of the old-radar chip.
+    static let stale = Color(hex: 0xF5C451)
 }
 
 extension Color {

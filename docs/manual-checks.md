@@ -13,13 +13,13 @@ Only list a scenario here when neither a Mac nor a simulator can check it: App S
 ## app-platform: Network destinations
 
 - **When:** before each App Store submission.
-- **How:** run a Release build on a real iPhone through every feature while recording traffic with Instruments' Network template, and confirm every host is Apple-operated (WeatherKit, App Store and StoreKit, Apple Maps, iCloud). Legal links must open in Safari, not inside the app.
+- **How:** run a Release build on a real iPhone through every feature while recording traffic with Instruments' Network template. Confirm every host is Apple-operated (WeatherKit, App Store and StoreKit, Apple Maps, iCloud), except mesonet.agron.iastate.edu, geo.weather.gc.ca and mapservices.weather.noaa.gov, which may appear only while the Radar tab is on screen with Live radar or storm paths showing. Confirm none of them appears after leaving the Radar tab or in the background. Legal links must open in Safari, not inside the app.
 - **Why not a test:** it needs a real device, signed services and every feature exercised end to end.
 
 ## app-platform: Privacy label
 
 - **When:** before each App Store submission.
-- **How:** in App Store Connect → App Privacy, confirm the answers are "Data Not Collected" and that the app doesn't track. The privacy manifest's contents are tested by `RideOrNahTests/AppBundleTests.swift`.
+- **How:** in App Store Connect → App Privacy, confirm the only data type is Coarse Location, not linked to the user, not used for tracking, for App Functionality, and that the app doesn't track. The privacy manifest's contents are tested by `RideOrNahTests/AppBundleTests.swift`.
 - **Why not a test:** the label lives in App Store Connect, not in the app.
 
 ## widgets: Attribution review

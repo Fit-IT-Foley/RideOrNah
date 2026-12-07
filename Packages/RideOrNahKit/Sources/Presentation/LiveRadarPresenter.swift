@@ -253,7 +253,8 @@ public struct LiveRadarPresenter: Sendable {
             )
         case .failing, .frames:
             return (
-                "Radar not loading", "The radar services aren't responding. Ride or Nah will try again in a few minutes.",
+                "Radar not loading",
+                "The radar services aren't responding. Ride or Nah will try again in a few minutes.",
                 "The radar isn't loading right now."
             )
         case nil:
@@ -316,7 +317,9 @@ public struct LiveRadarPresenter: Sendable {
             }
             return RadarClearLine(lead: lead, highlight: highlight, tail: tail)
         }
-        if here != .none { return RadarClearLine(lead: lead.trimmingCharacters(in: .whitespaces), highlight: "", tail: "") }
+        if here != .none {
+            return RadarClearLine(lead: lead.trimmingCharacters(in: .whitespaces), highlight: "", tail: "")
+        }
         if let rain = mosaic?.nearestRain(within: reach, of: input.location) {
             let direction = compass(input.location.bearing(to: rain.coordinate))
             let strength = RainScale.strength(band: rain.band)
@@ -325,7 +328,8 @@ public struct LiveRadarPresenter: Sendable {
                 tail: ".")
         }
         return RadarClearLine(
-            lead: "No rain within \(input.radius == .local ? wholeDistance(reach) : input.radius.label(in: formatter.units)).",
+            lead:
+                "No rain within \(input.radius == .local ? wholeDistance(reach) : input.radius.label(in: formatter.units)).",
             highlight: "", tail: "")
     }
 

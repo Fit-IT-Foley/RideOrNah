@@ -91,10 +91,10 @@ public struct StormCell: Sendable, Equatable {
 }
 
 public enum StormCells {
-    /// Cells smaller than this many pixels are noise.
-    public static let minimumPixels = 6
+    /// Cells smaller than this many pixels (about 5 km² at zoom 8) are speckle in wider rain.
+    public static let minimumPixels = 25
 
-    /// Every cell in the mosaic: 8-connected pixels at band 4 or above.
+    /// Every cell in the mosaic: 8-connected pixels at band 4 or above, at least 25 of them.
     public static func find(in mosaic: RainMosaic) -> [StormCell] {
         guard let first = mosaic.tiles.keys.first else { return [] }
         let size = WebMercator.tileSize

@@ -251,7 +251,7 @@ The app SHALL request rain tiles only while the Radar tab is on screen and the a
 - **THEN** no rain tile is requested
 
 ### Requirement: Rain frames cached for their lifetime
-A frame doesn't change once observed, so the app SHALL fetch each tile of a frame at most once. It SHALL reuse that tile whenever the frame is shown again, including after playing the loop again, panning back, switching tabs or relaunching. Cached rain tiles SHALL be deleted once their frame is more than 2 hours old. When the rider zooms in beyond the detail of the radar data, about 0.6 mi (1 km), the app SHALL enlarge the tiles it already has instead of requesting more detailed ones.
+A frame doesn't change once observed, so the app SHALL fetch each tile of a frame at most once. It SHALL reuse that tile whenever the frame is shown again, including after playing the loop again, zooming back in, switching tabs or relaunching. Cached rain tiles SHALL be deleted once their frame is more than 2 hours old. When the rider zooms in beyond the detail of the radar data, about 0.6 mi (1 km), the app SHALL enlarge the tiles it already has instead of requesting more detailed ones.
 
 #### Scenario: Playing the loop again
 - **WHEN** the rider plays the last hour twice with no newer frame published in between

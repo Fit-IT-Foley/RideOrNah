@@ -35,6 +35,8 @@ targets:
         product: Presentation
       - package: RideOrNahKit
         product: Entitlements
+      - package: RideOrNahKit
+        product: LiveRain
     entitlements:
       path: RideOrNah/RideOrNah.entitlements
       properties:
@@ -53,7 +55,7 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         RideOrNahAppGroup: $(APP_GROUP_IDENTIFIER)
-        NSLocationWhenInUseUsageDescription: Ride or Nah uses your location only to check the weather where you ride. It's rounded to about a kilometre and sent only to Apple Weather.
+        NSLocationWhenInUseUsageDescription: Ride or Nah uses your location only to check the weather where you ride. Forecasts get it rounded to about a kilometre, and the radar map shows rain around it.
         NSLocationDefaultAccuracyReduced: true
         UIBackgroundModes:
           - fetch

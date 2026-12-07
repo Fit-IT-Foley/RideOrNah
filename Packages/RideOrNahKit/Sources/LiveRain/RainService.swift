@@ -167,7 +167,10 @@ public enum RainService: String, Sendable, CaseIterable, Codable {
     static func mrmsFrames(_ data: Data) throws -> [Date] {
         struct Listing: Decodable {
             struct Feature: Decodable {
-                struct Attributes: Decodable { var idp_validtime: Double }
+                struct Attributes: Decodable {
+                    var validTime: Double
+                    enum CodingKeys: String, CodingKey { case validTime = "idp_validtime" }
+                }
                 var attributes: Attributes
             }
             var features: [Feature]
@@ -175,7 +178,7 @@ public enum RainService: String, Sendable, CaseIterable, Codable {
         guard let listing = try? JSONDecoder().decode(Listing.self, from: data), !listing.features.isEmpty else {
             throw ListingError.unreadable
         }
-        let times = listing.features.map { Date(timeIntervalSince1970: $0.attributes.idp_validtime / 1000) }
+        let times = listing.features.map { Date(timeIntervalSince1970: $0.attributes.validTime / 1000) }
             .sorted(by: >)
         var frames: [Date] = []
         for time in times where frames.last.map({ $0.timeIntervalSince(time) > 120 }) ?? true {

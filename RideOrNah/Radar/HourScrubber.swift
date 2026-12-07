@@ -9,6 +9,8 @@ struct HourScrubber: View {
     let sunrise: Date?
     let sunset: Date?
     @Binding var index: Int
+    /// The key under the strip. Off inside the map's time panel, where the key card has it.
+    var showsLegend = true
 
     /// The thumb's half width: bars and thumb share the same centers.
     let inset: CGFloat = 14
@@ -57,7 +59,7 @@ struct HourScrubber: View {
             }
             .frame(height: 92)
             ticks
-            legend
+            if showsLegend { legend }
         }
         .sensoryFeedback(.selection, trigger: index)
         .accessibilityRepresentation {
@@ -101,7 +103,9 @@ struct HourScrubber: View {
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder var legendItems: some View {
+    @ViewBuilder var legendItems: some View { Self.legendItems }
+
+    @ViewBuilder static var legendItems: some View {
         HStack(spacing: 6) {
             Capsule().fill(Theme.accent).frame(width: 14, height: 4)
             Text("Ride windows")

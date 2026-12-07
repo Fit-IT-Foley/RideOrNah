@@ -4,7 +4,7 @@ import XCTest
 /// the same on every run.
 final class RadarTests: XCTestCase {
     @MainActor
-    private func launch(scenario: String, access: String = "active") throws -> XCUIApplication {
+    private func launch(scenario: String, access: String = "active", rain: String = "storm") throws -> XCUIApplication {
         #if !DEBUG
             throw XCTSkip("Uses debug-only fixture weather")
         #else
@@ -12,20 +12,27 @@ final class RadarTests: XCTestCase {
             app.launchArguments += [
                 "-accessStub", access, "-skipFirstRun", "YES", "-resetPreferences", "YES", "-locationStub", "granted",
                 "-weatherSource", "fixture", "-weatherScenario", scenario, "-fixedNow", "2026-06-08T08:20",
+                "-rainSource", "fixture", "-rainScenario", rain,
             ]
             app.launch()
             return app
         #endif
     }
 
-    /// Opens Radar, waits for its areas and scrolls the hour control into view.
+    /// Opens Radar, waits for its areas and scrolls the hour control, which sits in the map's
+    /// bottom panel, clear of the floating tab bar.
     @MainActor
     private func openRadar(_ app: XCUIApplication) -> XCUIElement {
         app.tabBars.buttons["Radar"].tap()
         XCTAssertTrue(app.buttons["radar.area.here"].waitForExistence(timeout: 20))
-        app.staticTexts["radar.clear"].swipeUp()
         let hour = app.sliders["radar.hour"]
         XCTAssertTrue(hour.waitForExistence(timeout: 10))
+        let tabBar = app.tabBars.firstMatch
+        for _ in 0..<4 where hour.frame.maxY > tabBar.frame.minY - 8 {
+            app.staticTexts["radar.clear"].exists
+                ? app.staticTexts["radar.clear"].swipeUp(velocity: .slow) : app.scrollViews["radar.screen"].swipeUp()
+        }
+        XCTAssertLessThan(hour.frame.maxY, tabBar.frame.minY)
         return hour
     }
 
@@ -108,5 +115,94 @@ final class RadarTests: XCTestCase {
         XCTAssertTrue(screen.buttons["locked.seePlans"].exists)
         XCTAssertFalse(app.buttons["radar.area.here"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["radar.map"].exists)
+        XCTAssertFalse(app.buttons["Live radar"].exists)
+    }
+
+    // MARK: Quick glance playback
+
+    @MainActor
+    func testPlayInQuickGlanceMovesTheHourAndPauseStopsIt() throws {
+        let app = try launch(scenario: "clearDay")
+        let hour = openRadar(app)
+        XCTAssertTrue((hour.value as? String)?.hasPrefix("8 AM") == true)
+        app.buttons["radar.play"].tap()
+        let moved = NSPredicate(format: "NOT (value BEGINSWITH '8 AM')")
+        expectation(for: moved, evaluatedWith: hour)
+        waitForExpectations(timeout: 10)
+        app.buttons["radar.play"].tap()
+        let paused = hour.value as? String
+        sleep(2)
+        XCTAssertEqual(hour.value as? String, paused)
+    }
+
+    // MARK: Live radar
+
+    /// Switches to Live radar and waits for its line.
+    @MainActor
+    private func openLiveRadar(_ app: XCUIApplication) -> XCUIElement {
+        app.tabBars.buttons["Radar"].tap()
+        let live = app.buttons["Live radar"]
+        XCTAssertTrue(live.waitForExistence(timeout: 20))
+        live.tap()
+        let answer = app.staticTexts["radar.answer"]
+        XCTAssertTrue(answer.waitForExistence(timeout: 20))
+        return answer
+    }
+
+    // Scenario: live-rain: Opening Live radar
+    @MainActor
+    func testOpeningLiveRadarShowsRainItsTimeAndCredit() throws {
+        let app = try launch(scenario: "clearDay")
+        let answer = openLiveRadar(app)
+        let heavy = NSPredicate(format: "label CONTAINS 'Heavy 13 mi NW, moving east.'")
+        expectation(for: heavy, evaluatedWith: answer)
+        waitForExpectations(timeout: 20)
+        XCTAssertTrue(answer.label.contains("Latest · observed 8:15 AM"), answer.label)
+        XCTAssertTrue(answer.label.contains("Light rain here."), answer.label)
+        let frame = app.sliders["radar.frame"]
+        XCTAssertTrue(frame.waitForExistence(timeout: 10))
+        XCTAssertEqual(frame.value as? String, "8:15 AM, 5 minutes ago, latest")
+        keepScreenshot(of: app, named: "Live radar, map")
+        let screen = app.scrollViews["radar.screen"]
+        screen.swipeUp()
+        screen.swipeUp()
+        let row = app.buttons["radar.near.0"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            row.label.hasPrefix("Heavy rain, 13 miles northwest, moving east at 15 miles per hour"), row.label)
+        let credit = app.staticTexts["radar.credit"]
+        XCTAssertTrue(credit.waitForExistence(timeout: 10))
+        XCTAssertEqual(credit.label, "Radar: NOAA NEXRAD via the Iowa Environmental Mesonet, Iowa State University")
+        XCTAssertTrue(screen.descendants(matching: .any)["attribution.mark"].exists)
+        keepScreenshot(of: app, named: "Live radar, key and Near you")
+    }
+
+    // Scenario: live-rain: Near you without radar
+    @MainActor
+    func testNearYouIsHiddenWithoutRadar() throws {
+        let app = try launch(scenario: "clearDay", rain: "offline")
+        let answer = openLiveRadar(app)
+        let card = app.descendants(matching: .any)["radar.noData"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        XCTAssertTrue(card.label.contains("No connection"), card.label)
+        XCTAssertTrue(answer.label.contains("The ride areas still work."), answer.label)
+        XCTAssertFalse(app.buttons["radar.play"].isEnabled)
+        app.scrollViews["radar.screen"].swipeUp()
+        XCTAssertFalse(app.descendants(matching: .any)["radar.nearYou"].exists)
+        XCTAssertFalse(app.staticTexts["radar.credit"].exists)
+    }
+
+    // Scenario: live-rain: Live radar outside North America
+    @MainActor
+    func testLiveRadarSaysItIsNotAvailableAndTheAreasStillWork() throws {
+        let app = try launch(scenario: "clearDay", rain: "unavailable")
+        let answer = openLiveRadar(app)
+        let card = app.descendants(matching: .any)["radar.noData"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20))
+        XCTAssertTrue(card.label.contains("Not available here"), card.label)
+        XCTAssertTrue(answer.label.contains("isn't available here"), answer.label)
+        app.buttons["Quick glance"].tap()
+        XCTAssertTrue(app.buttons["radar.area.here"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["radar.area.here"].label.hasPrefix("Here, 8 AM: Ride"))
     }
 }

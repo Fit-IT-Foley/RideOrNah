@@ -17,6 +17,7 @@ struct RootView: View {
     @Environment(ForecastController.self) private var forecast
     @Environment(AccessController.self) private var access
     @Environment(RideCalendar.self) private var calendar
+    @Environment(RainController.self) private var rain
     @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
         @State private var showsWeatherDebug = UserDefaults.standard.bool(forKey: "openWeatherDebug")
@@ -24,9 +25,11 @@ struct RootView: View {
         @State private var showsWatchPreview = UserDefaults.standard.bool(forKey: "watchPreview")
     #endif
 
-    var body: some View {
+    /// The tabs and what covers them. Kept apart from `body`'s handlers so the chain stays small
+    /// enough for every supported compiler to type-check quickly.
+    var tabs: some View {
         @Bindable var model = model
-        TabView(selection: $model.selectedTab) {
+        return TabView(selection: $model.selectedTab) {
             Tab("Today", systemImage: "gauge.open.with.lines.needle.33percent", value: AppTab.today) {
                 TodayView(tab: $model.selectedTab)
             }
@@ -53,23 +56,28 @@ struct RootView: View {
             CalendarEditor(draft: draft) { saved in calendar.finish(saved: saved) }
                 .ignoresSafeArea()
         }
-        .onChange(of: model.needsFirstRun) { wasRunning, isRunning in
-            if wasRunning, !isRunning, !access.access.isActive { access.showsPaywall = true }
-        }
-        .task(id: model.preferences?.activeProfileID) { await forecast.refresh(.foreground) }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                Task {
-                    await access.refresh()
-                    await forecast.refresh(.foreground)
+    }
+
+    var body: some View {
+        tabs
+            .onChange(of: model.needsFirstRun) { wasRunning, isRunning in
+                if wasRunning, !isRunning, !access.access.isActive { access.showsPaywall = true }
+            }
+            .task(id: model.preferences?.activeProfileID) { await forecast.refresh(.foreground) }
+            .modifier(RainVisibility(rain: rain, tab: model.selectedTab, phase: scenePhase))
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    Task {
+                        await access.refresh()
+                        await forecast.refresh(.foreground)
+                    }
                 }
             }
-        }
-        .onChange(of: model.preferences?.activeProfile) { _, _ in forecast.evaluate() }
-        #if DEBUG
-            .sheet(isPresented: $showsWeatherDebug) { WeatherDebugView() }
-            .sheet(isPresented: $showsWatchPreview) { WatchPreviewScreen() }
-        #endif
+            .onChange(of: model.preferences?.activeProfile) { _, _ in forecast.evaluate() }
+            #if DEBUG
+                .sheet(isPresented: $showsWeatherDebug) { WeatherDebugView() }
+                .sheet(isPresented: $showsWatchPreview) { WatchPreviewScreen() }
+            #endif
     }
 
     var calendarDraft: Binding<CalendarDraft?> {
@@ -83,10 +91,29 @@ struct RootView: View {
     }
 }
 
+/// Tells the rain controller whether Radar is on screen and the app is in the foreground, so
+/// rain is fetched only then.
+private struct RainVisibility: ViewModifier {
+    let rain: RainController
+    let tab: AppTab
+    let phase: ScenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: tab, initial: true, showRadar)
+            .onChange(of: phase, initial: true, activate)
+    }
+
+    func showRadar(_: AppTab, _ tab: AppTab) { rain.setOnScreen(tab == .radar) }
+
+    func activate(_: ScenePhase, _ phase: ScenePhase) { rain.setActive(phase == .active) }
+}
+
 #if DEBUG
     #Preview {
         let model = AppModel.preview()
         let forecast = ForecastController.live(app: model)
+        let rain = RainController.live(defaults: .standard, forecast: forecast)
         RootView()
             .environment(model)
             .environment(forecast)
@@ -95,5 +122,6 @@ struct RootView: View {
                 AccessController(store: StubStore(active: true), container: .current())
             )
             .environment(RideCalendar(app: model, forecast: forecast))
+            .environment(rain)
     }
 #endif

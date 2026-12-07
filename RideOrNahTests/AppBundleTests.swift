@@ -84,13 +84,21 @@ struct AppBundleTests {
     // Debug and Release builds bundle the same manifest file.
     // Scenario: app-platform: Manifest present in build
     @Test("Manifest present in build")
-    func privacyManifestDeclaresNoTrackingOrCollection() throws {
+    func privacyManifestDeclaresNoTrackingAndOnlyCoarseLocation() throws {
         let url = try #require(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
         let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
         let manifest = try #require(plist as? [String: Any])
 
         #expect(manifest["NSPrivacyTracking"] as? Bool == false)
         #expect((manifest["NSPrivacyTrackingDomains"] as? [Any])?.isEmpty == true)
-        #expect((manifest["NSPrivacyCollectedDataTypes"] as? [Any])?.isEmpty == true)
+        // Radar map services can log the map area viewed: coarse location, not linked, not tracking.
+        let collected = try #require(manifest["NSPrivacyCollectedDataTypes"] as? [[String: Any]])
+        #expect(collected.count == 1)
+        #expect(collected[0]["NSPrivacyCollectedDataType"] as? String == "NSPrivacyCollectedDataTypeCoarseLocation")
+        #expect(collected[0]["NSPrivacyCollectedDataTypeLinked"] as? Bool == false)
+        #expect(collected[0]["NSPrivacyCollectedDataTypeTracking"] as? Bool == false)
+        #expect(
+            collected[0]["NSPrivacyCollectedDataTypePurposes"] as? [String]
+                == ["NSPrivacyCollectedDataTypePurposeAppFunctionality"])
     }
 }

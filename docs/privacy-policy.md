@@ -8,7 +8,7 @@ Ride or Nah tells you whether today is a good day to ride, using limits you set.
 
 ## What we collect
 
-Nothing. The developer receives no personal data, usage data, diagnostics or identifiers from the app. There are no analytics, no advertising and no tracking.
+Nothing. The developer receives no personal data, usage data, diagnostics or identifiers from the app. There are no analytics, no advertising and no tracking. The radar services described under "Live radar" see the map area you view, as any website would.
 
 ## What stays on your iPhone
 
@@ -18,12 +18,22 @@ Nothing. The developer receives no personal data, usage data, diagnostics or ide
 
 ## What goes to Apple, and why
 
-The app only talks to Apple services:
+The app talks to Apple services, and, for the Radar tab's live rain, to three free weather radar services (see the next section):
 
 - **Apple Weather (WeatherKit):** to get forecasts, the app sends Apple the coordinates of the points it checks (your place and the points around your ride radius, rounded to about 1 km). Apple's own privacy policy covers this.
 - **iCloud:** if you're signed in to iCloud, your settings sync between your own devices through your iCloud account. We can't see them.
 - **Apple Maps:** when you search for a place to save, the search text goes to Apple Maps. The Radar tab's map is drawn by Apple Maps too, so Apple Maps sees which area of the map you're viewing. The Radar's verdicts are worked out on your iPhone and aren't sent anywhere.
 - **App Store:** purchases, trials, restores and subscription management are handled by Apple. We never see your payment details or Apple Account.
+
+## Live radar
+
+When you open Live radar, or turn on storm paths, on the Radar tab, the app downloads radar map images straight from one of these free public services, picked by where your place is:
+
+- **Iowa Environmental Mesonet** (mesonet.agron.iastate.edu), Iowa State University, for the contiguous US. It says it collects no personal information.
+- **Environment and Climate Change Canada's MSC GeoMet** (geo.weather.gc.ca), for Canada and the US.
+- **The US National Weather Service's map services** (mapservices.weather.noaa.gov), for Alaska, Hawaii, Puerto Rico and as a backup. Its privacy notice says its web servers log addresses and requested pages.
+
+Each request carries only which map square and which radar picture it wants, and a note naming the app. No account, identifier, setting or your exact location goes with it, and no cookies are kept. Like any website, these services see your phone's internet address and the area of the map you're viewing, which can show roughly where you are. That's why the App Store lists "Coarse Location" for this app: it isn't linked to you and isn't used for tracking, and we never receive it. Nothing is downloaded unless the Radar tab is on screen with Live radar or storm paths showing.
 
 Calendar suggestions are added through the system's own add-event screen. The app never reads your calendar.
 
@@ -35,4 +45,4 @@ The app isn't directed at children and collects nothing from anyone.
 
 If this policy changes, the new version will be posted here with a new date.
 
-Last updated: 3 December 2026
+Last updated: 6 December 2026

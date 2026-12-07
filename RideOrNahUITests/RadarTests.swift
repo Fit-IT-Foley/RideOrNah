@@ -19,14 +19,20 @@ final class RadarTests: XCTestCase {
         #endif
     }
 
-    /// Opens Radar, waits for its areas and scrolls the hour control into view.
+    /// Opens Radar, waits for its areas and scrolls the hour control, which sits in the map's
+    /// bottom panel, clear of the floating tab bar.
     @MainActor
     private func openRadar(_ app: XCUIApplication) -> XCUIElement {
         app.tabBars.buttons["Radar"].tap()
         XCTAssertTrue(app.buttons["radar.area.here"].waitForExistence(timeout: 20))
-        app.staticTexts["radar.clear"].swipeUp()
         let hour = app.sliders["radar.hour"]
         XCTAssertTrue(hour.waitForExistence(timeout: 10))
+        let tabBar = app.tabBars.firstMatch
+        for _ in 0..<4 where hour.frame.maxY > tabBar.frame.minY - 8 {
+            app.staticTexts["radar.clear"].exists
+                ? app.staticTexts["radar.clear"].swipeUp(velocity: .slow) : app.scrollViews["radar.screen"].swipeUp()
+        }
+        XCTAssertLessThan(hour.frame.maxY, tabBar.frame.minY)
         return hour
     }
 

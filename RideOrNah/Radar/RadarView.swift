@@ -179,6 +179,10 @@ struct RadarView: View {
             let current = radar.isTomorrow ? nil : radar.hours.first
             liveAnswer
             map(radar, hour: current, index: index)
+            if rain.currentLayers.areas, let current {
+                let area = current.areas.first { $0.position == selected } ?? current.areas[0]
+                reasons(area, at: current)
+            }
             if let live = rain.content {
                 RainKeyCard(key: live.key)
                 if live.showsNearYou {

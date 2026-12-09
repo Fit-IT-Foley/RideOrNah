@@ -177,6 +177,37 @@ final class RadarTests: XCTestCase {
         keepScreenshot(of: app, named: "Live radar, key and Near you")
     }
 
+    // Scenario: live-rain: Roads always shown
+    @MainActor
+    func testNeitherViewOffersARoadsLayer() throws {
+        let app = try launch(scenario: "clearDay")
+        _ = openRadar(app)
+        XCTAssertTrue(app.switches["radar.layer.paths"].exists)
+        XCTAssertFalse(app.switches["radar.layer.roads"].exists)
+        _ = openLiveRadar(app)
+        XCTAssertTrue(app.switches["radar.layer.areas"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.switches["radar.layer.roads"].exists)
+    }
+
+    // Scenario: live-rain: Reasons for an area in Live radar
+    @MainActor
+    func testSelectingAnAreaInLiveRadarShowsItsReasons() throws {
+        let app = try launch(scenario: "stormToTheNorth")
+        _ = openLiveRadar(app)
+        XCTAssertFalse(app.descendants(matching: .any)["radar.reasons"].exists)
+        app.switches["radar.layer.areas"].tap()
+        let north = app.buttons["radar.area.n"]
+        XCTAssertTrue(north.waitForExistence(timeout: 10))
+        north.tap()
+        let reasons = app.descendants(matching: .any)["radar.reasons"]
+        let screen = app.scrollViews["radar.screen"]
+        for _ in 0..<3 where !reasons.isHittable { screen.swipeUp() }
+        XCTAssertTrue(reasons.waitForExistence(timeout: 10))
+        let label = reasons.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ")
+        XCTAssertTrue(label.lowercased().contains("north · 8 am"), label)
+        XCTAssertTrue(label.lowercased().contains("thunderstorm"), label)
+    }
+
     // Scenario: live-rain: Near you without radar
     @MainActor
     func testNearYouIsHiddenWithoutRadar() throws {

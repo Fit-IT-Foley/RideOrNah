@@ -26,7 +26,6 @@ struct MapLayerChips: View {
         HStack(spacing: 6) {
             if mode == .live { chip("Ride areas", isOn: $layers.areas, id: "areas") }
             chip("Storm paths", isOn: $layers.paths, id: "paths")
-            chip("Roads", isOn: $layers.roads, id: "roads")
         }
     }
 

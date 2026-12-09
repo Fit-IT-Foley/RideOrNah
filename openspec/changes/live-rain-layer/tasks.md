@@ -108,11 +108,16 @@
 - [x] 7.3 Update `docs/manual-checks.md`: "Network destinations" allows the three hosts while Radar shows rain, and "Privacy label" expects Coarse Location, not linked and not tracking. Verify with `make spec-coverage`.
 - [ ] 7.4 At the next App Store submission, with the owner's OK, change the App Store privacy label and update the hosted privacy policy page in `fit-it-foley.github.io` (needs Developer Program). Verify that both match `docs/privacy-policy.md`.
 
-## 8. Integration
+## 8. TestFlight feedback, 2026-12-09
 
-- [x] 8.1 Simulator check with live services (no fixture), done 2026-12-06:
+- [x] 8.1 Remove the Roads layer: drop `roads` from `RainController.Layers` and its defaults, the Roads chip and the canvas scrim, so the base map's roads always show. Stored layers that still carry `roads` keep decoding. Verify with a UI test linking `live-rain: Roads always shown`: neither view offers `radar.layer.roads`.
+- [x] 8.2 Show the selected area's reasons in Live radar while ride areas are on, for the current hour, with the same `radar.reasons` card as Quick glance. Verify with a UI test on the `stormToTheNorth` fixture linking `live-rain: Reasons for an area in Live radar`.
+
+## 9. Integration
+
+- [x] 9.1 Simulator check with live services (no fixture), done 2026-12-06:
   - Live radar at the stubbed New York location showed live IEM rain with its credit during widespread rain. That run led to the stricter cell and track rules in design.md.
   - A live loader probe (not committed) decoded fresh frames from GeoMet at Toronto, MRMS at Anchorage and IEM at Denver.
   - The fixture screenshots were compared with the design board.
-- [ ] 8.2 Run `make test-kit`, `make build`, `make test` and `openspec validate --all --strict`. All must pass.
-- [ ] 8.3 Run `make spec-coverage CHANGE=live-rain-layer`. It must pass.
+- [ ] 9.2 Run `make test-kit`, `make build`, `make test` and `openspec validate --all --strict`. All must pass.
+- [ ] 9.3 Run `make spec-coverage CHANGE=live-rain-layer`. It must pass.

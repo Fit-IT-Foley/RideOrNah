@@ -174,6 +174,45 @@ struct TodayTests {
         #expect(scene.today.current == CurrentConditions(air: "54°", feelsLike: "51°", rainChance: "80%"))
     }
 
+    // Scenario: verdict-display: Measured now
+    @Test("Measured now")
+    func measuredNow() {
+        var scene = Scene()
+        scene.now = Scene.at(9, 52)
+        scene.weather = { hour, position in
+            if position == .center && hour.start == Scene.at(9) {
+                hour.temperature = -2.8
+                hour.feelsLike = -6
+                hour.precipitationChance = 0.1
+            }
+        }
+        scene.centerNow = NowConditions(asOf: Scene.at(9, 50), temperature: 1.7, feelsLike: -1.1)
+        #expect(scene.today.current == CurrentConditions(air: "35°", feelsLike: "30°", rainChance: "10%"))
+    }
+
+    // Scenario: verdict-display: Old reading
+    @Test("Old reading")
+    func oldReading() {
+        var scene = Scene()
+        scene.now = Scene.at(11, 30)
+        scene.weather = { hour, position in
+            if position == .center && hour.start == Scene.at(11) {
+                hour.temperature = 4.4
+                hour.feelsLike = 2.2
+            }
+        }
+        scene.centerNow = NowConditions(asOf: Scene.at(9, 50), temperature: 1.7, feelsLike: -1.1)
+        #expect(scene.today.current?.air == "40°")
+        #expect(scene.today.current?.feelsLike == "36°")
+    }
+
+    @Test("A reading without feels-like takes the hour's")
+    func readingWithoutFeelsLike() {
+        var scene = Scene()
+        scene.centerNow = NowConditions(asOf: Scene.at(5, 55), temperature: 15, feelsLike: nil)
+        #expect(scene.today.current == CurrentConditions(air: "59°", feelsLike: "68°", rainChance: "0%"))
+    }
+
     // Scenario: verdict-display: Comfortable margins
     @Test("Comfortable margins")
     func comfortableMargins() {

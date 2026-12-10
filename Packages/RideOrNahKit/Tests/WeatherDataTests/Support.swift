@@ -59,7 +59,8 @@ final class RecordingProvider: WeatherProviding, @unchecked Sendable {
         if let error = failEverything ?? lock.withLock({ failing[coordinate] }) { throw error }
         return PointForecast(
             hours: [Self.hour(hours.start)], days: [DaySun(day: days.start, sunrise: nil, sunset: nil)],
-            alerts: withoutAlerts.contains(coordinate) ? nil : [])
+            alerts: withoutAlerts.contains(coordinate) ? nil : [],
+            now: NowConditions(asOf: hours.start, temperature: 21, feelsLike: 19))
     }
 
     static func hour(_ start: Date) -> HourConditions {

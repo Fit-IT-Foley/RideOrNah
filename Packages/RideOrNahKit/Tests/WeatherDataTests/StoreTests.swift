@@ -49,6 +49,21 @@ struct StoreTests {
         #expect(harness.provider.requestCount == 0)
     }
 
+    @Test func snapshotCarriesTheCentersCurrentConditions() async {
+        let harness = StoreHarness()
+        defer { harness.tearDown() }
+        let snapshot = await harness.store().snapshot(center: TestTime.newYork, radius: 40_000, purpose: .foreground)
+        let center = snapshot.samples.first { $0.position == .center }
+        #expect(center?.now?.temperature == 21)
+        #expect(center?.now?.feelsLike == 19)
+    }
+
+    @Test func cacheWrittenBeforeCurrentConditionsStillLoads() throws {
+        let json = #"{"fetchedAt":0,"forecast":{"hours":[],"days":[],"alerts":[]}}"#
+        let entry = try JSONDecoder().decode(CachedForecast.self, from: Data(json.utf8))
+        #expect(entry.forecast.now == nil)
+    }
+
     @Test func emptyCacheFetchesEveryPointOnce() async {
         let harness = StoreHarness()
         defer { harness.tearDown() }

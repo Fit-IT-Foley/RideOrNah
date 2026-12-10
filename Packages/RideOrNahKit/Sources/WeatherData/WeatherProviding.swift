@@ -21,11 +21,15 @@ public struct PointForecast: Sendable, Codable, Equatable {
     public var days: [DaySun]
     /// Nil when the source offers no alerts for the point's region.
     public var alerts: [PointAlert]?
+    /// Current conditions. Nil from sources that don't give them, and in caches written before
+    /// they were fetched.
+    public var now: NowConditions?
 
-    public init(hours: [HourConditions], days: [DaySun], alerts: [PointAlert]?) {
+    public init(hours: [HourConditions], days: [DaySun], alerts: [PointAlert]?, now: NowConditions? = nil) {
         self.hours = hours
         self.days = days
         self.alerts = alerts
+        self.now = now
     }
 }
 

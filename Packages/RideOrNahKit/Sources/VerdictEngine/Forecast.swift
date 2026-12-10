@@ -92,15 +92,35 @@ public struct HourConditions: Sendable, Codable, Equatable {
     }
 }
 
+/// Conditions measured at one moment, in SI units, for showing what it's like now. Verdicts never
+/// use them.
+public struct NowConditions: Sendable, Codable, Equatable {
+    /// When the conditions were measured.
+    public var asOf: Date
+    /// Air temperature, °C.
+    public var temperature: Double?
+    /// Feels-like temperature, °C.
+    public var feelsLike: Double?
+
+    public init(asOf: Date, temperature: Double?, feelsLike: Double?) {
+        self.asOf = asOf
+        self.temperature = temperature
+        self.feelsLike = feelsLike
+    }
+}
+
 /// Hourly forecast for one sample point. A point whose request failed is passed with no hours,
 /// so the engine can report it as missing.
 public struct SampleForecast: Sendable, Codable, Equatable {
     public var position: SamplePosition
     public var hours: [HourConditions]
+    /// Current conditions, when the source gave them.
+    public var now: NowConditions?
 
-    public init(position: SamplePosition, hours: [HourConditions]) {
+    public init(position: SamplePosition, hours: [HourConditions], now: NowConditions? = nil) {
         self.position = position
         self.hours = hours
+        self.now = now
     }
 }
 

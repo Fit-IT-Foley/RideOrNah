@@ -53,6 +53,12 @@ public enum ConditionMapper {
             hazards: hazards(for: hour.condition))
     }
 
+    public static func now(_ current: CurrentWeather) -> NowConditions {
+        NowConditions(
+            asOf: current.date, temperature: current.temperature.converted(to: .celsius).value,
+            feelsLike: current.apparentTemperature.converted(to: .celsius).value)
+    }
+
     /// WeatherKit alerts carry no active period, so they apply to the current day.
     public static func alert(_ alert: WeatherAlert) -> PointAlert {
         PointAlert(name: alert.summary, severity: severity(alert.severity))
@@ -70,7 +76,8 @@ public enum ConditionMapper {
     }
 }
 
-/// Live forecasts from WeatherKit: one request per point, with hourly, daily and alert data.
+/// Live forecasts from WeatherKit: one request per point, with current, hourly, daily and alert
+/// data.
 public struct WeatherKitProvider: WeatherProviding {
     public init() {}
 
@@ -81,14 +88,14 @@ public struct WeatherKitProvider: WeatherProviding {
     {
         let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
         do {
-            let (hourly, daily, alerts) = try await WeatherService.shared.weather(
+            let (current, hourly, daily, alerts) = try await WeatherService.shared.weather(
                 for: location,
-                including: .hourly(startDate: hours.start, endDate: hours.end),
+                including: .current, .hourly(startDate: hours.start, endDate: hours.end),
                 .daily(startDate: days.start, endDate: days.end), .alerts)
             return PointForecast(
                 hours: hourly.forecast.map(ConditionMapper.conditions),
                 days: daily.forecast.map { DaySun(day: $0.date, sunrise: $0.sun.sunrise, sunset: $0.sun.sunset) },
-                alerts: alerts?.map(ConditionMapper.alert))
+                alerts: alerts?.map(ConditionMapper.alert), now: ConditionMapper.now(current))
         } catch {
             throw ConditionMapper.sourceError(error)
         }

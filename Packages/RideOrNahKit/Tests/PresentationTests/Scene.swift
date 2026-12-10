@@ -32,6 +32,8 @@ struct Scene {
     var sunrise = (6, 0)
     var sunset = (20, 0)
     var weather: (inout HourConditions, SamplePosition) -> Void = { _, _ in }
+    /// The evaluation location's current conditions, if the source gave any.
+    var centerNow: NowConditions?
 
     var formatter: DisplayFormatter { DisplayFormatter(units: units, calendar: Scene.calendar) }
 
@@ -53,7 +55,8 @@ struct Scene {
                             uvIndex: 3, visibility: 10_000, precipitationChance: 0, precipitationIntensity: 0)
                         weather(&conditions, position)
                         return conditions
-                    })
+                    },
+                now: position == .center ? centerNow : nil)
         }
         let days = (0..<7).map { day in
             DaySun(

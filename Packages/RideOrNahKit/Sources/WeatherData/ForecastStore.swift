@@ -262,7 +262,9 @@ public actor ForecastStore {
         -> ForecastSnapshot
     {
         let samples = points.map {
-            SampleForecast(position: $0.position, hours: entries[$0.position]?.forecast.hours ?? [])
+            SampleForecast(
+                position: $0.position, hours: entries[$0.position]?.forecast.hours ?? [],
+                now: entries[$0.position]?.forecast.now)
         }
 
         var alertPositions: [PointAlert: Set<SamplePosition>] = [:]

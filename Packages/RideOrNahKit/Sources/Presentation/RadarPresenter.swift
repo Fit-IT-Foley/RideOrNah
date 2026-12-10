@@ -13,6 +13,8 @@ public struct RadarArea: Sendable, Equatable {
     public var verdict: Verdict
     /// `RIDE`, `MAYBE`, `NAH` or `CAN'T TELL`.
     public var word: String
+    /// The point's forecast air temperature for the hour, such as `68°`, or nil when there's none.
+    public var temperature: String?
     public var reasons: [ReasonRow]
     /// Shown instead of reasons: `Nothing breaks your limits at 5 PM`, or why it can't tell.
     public var note: String?
@@ -132,10 +134,20 @@ public struct RadarPresenter: Sendable {
         }
 
         let grid = VerdictEngine.pointHours(starts, in: input)
+        let temperatures = Dictionary(
+            uniqueKeysWithValues: snapshot.samples.map { sample in
+                (
+                    sample.position,
+                    Dictionary(sample.hours.compactMap { hour in hour.temperature.map { (hour.start, $0) } }) { a, _ in
+                        a
+                    }
+                )
+            })
         content.hours = grid.rows.enumerated().map { index, row in
             hourContent(
-                row, at: grid.hours[index], grid: grid, isNow: !showsTomorrow && index == 0,
-                isTomorrow: showsTomorrow, windows: windows, sun: sun, radius: radius)
+                row, at: grid.hours[index], grid: grid, temperatures: temperatures,
+                isNow: !showsTomorrow && index == 0, isTomorrow: showsTomorrow, windows: windows, sun: sun,
+                radius: radius)
         }
         content.openingIndex = showsTomorrow ? openingIndex(starts, windows: windows, sunrise: sun?.sunrise) : 0
 
@@ -149,7 +161,8 @@ public struct RadarPresenter: Sendable {
     // MARK: Hours
 
     func hourContent(
-        _ row: [PointHour], at start: Date, grid: PointHourGrid, isNow: Bool, isTomorrow: Bool,
+        _ row: [PointHour], at start: Date, grid: PointHourGrid, temperatures: [SamplePosition: [Date: Double]] = [:],
+        isNow: Bool, isTomorrow: Bool,
         windows: [DateInterval], sun: DaySun?, radius: RadiusPreset
     ) -> RadarHour {
         let label = formatter.time(start)
@@ -157,7 +170,11 @@ public struct RadarPresenter: Sendable {
         let inRideWindow = windows.contains { $0.start < end && start < $0.end }
         let afterSunset = sun?.sunset.map { start >= $0 } ?? false
         let beforeSunrise = sun?.sunrise.map { end <= $0 } ?? false
-        let areas = row.map { area($0, label: label, failed: grid.failed.contains($0.position), radius: radius) }
+        let areas = row.map {
+            area(
+                $0, label: label, failed: grid.failed.contains($0.position), radius: radius,
+                temperature: $0.unknownReason == .forecastTooOld ? nil : temperatures[$0.position]?[start])
+        }
         let rideCount = row.filter { $0.verdict == .ride }.count
         let countText =
             radius == .local
@@ -186,7 +203,9 @@ public struct RadarPresenter: Sendable {
 
     // MARK: Areas
 
-    func area(_ point: PointHour, label hourLabel: String, failed: Bool, radius: RadiusPreset) -> RadarArea {
+    func area(
+        _ point: PointHour, label hourLabel: String, failed: Bool, radius: RadiusPreset, temperature: Double? = nil
+    ) -> RadarArea {
         let name: String
         let label: String
         switch point.position {
@@ -215,10 +234,11 @@ public struct RadarPresenter: Sendable {
         } else if reasons.isEmpty {
             note = "Nothing breaks your limits at \(hourLabel)"
         }
-        let why = reasons.map(\.title) + (point.verdict == .unknown ? [note ?? ""] : [])
+        let degrees = temperature.map(formatter.temperature)
+        let why = [degrees].compactMap { $0 } + reasons.map(\.title) + (point.verdict == .unknown ? [note ?? ""] : [])
         return RadarArea(
             position: point.position, label: label, name: name, verdict: point.verdict,
-            word: VerdictWords.word(point.verdict), reasons: reasons, note: note,
+            word: VerdictWords.word(point.verdict), temperature: degrees, reasons: reasons, note: note,
             spoken: (["\(name), \(hourLabel): \(VerdictWords.spoken(point.verdict))"] + why).joined(separator: ", "))
     }
 

@@ -203,7 +203,43 @@ struct RadarTests {
             if position == .ring(.nw, .outer) && Scene.hour(hour.start) >= 18 { hour.precipitationChance = 0.8 }
         }
         let spoken = scene.radar.hour(18).area(.ring(.nw, .outer)).spoken
-        #expect(spoken == "Northwest, 6 PM: Nah, Rain chance up to 80%")
+        #expect(spoken == "Northwest, 6 PM: Nah, 68°, Rain chance up to 80%")
+    }
+
+    // Scenario: ride-radar: Temperature on each area
+    @Test("Temperature on each area")
+    func temperatureOnEachArea() {
+        var scene = Scene()
+        scene.now = Scene.at(8, 20)
+        scene.weather = { hour, position in
+            if position == .ring(.w, .outer) && Scene.hour(hour.start) == 17 { hour.temperature = 8.3 }
+        }
+        let five = scene.radar.hour(17)
+        #expect(five.area(.ring(.w, .outer)).temperature == "47°")
+        #expect(five.areas.filter { $0.position != .ring(.w, .outer) }.allSatisfy { $0.temperature == "68°" })
+        let west = five.area(.ring(.w, .outer)).spoken
+        #expect(west.hasPrefix("West, 5 PM: ") && west.contains(", 47°"), "\(west)")
+    }
+
+    // Scenario: ride-radar: Temperature in metric
+    @Test("Temperature in metric")
+    func temperatureInMetric() {
+        var scene = Scene()
+        scene.units = .metric
+        scene.weather = { hour, position in
+            if position == .center { hour.temperature = 8.3 }
+        }
+        #expect(scene.radar.hours[0].area(.center).temperature == "8°")
+    }
+
+    // Scenario: ride-radar: Area without a temperature
+    @Test("Area without a temperature")
+    func areaWithoutATemperature() {
+        var scene = Scene()
+        scene.failed = [.ring(.n, .outer)]
+        let north = scene.radar.hours[0].area(.ring(.n, .outer))
+        #expect(north.temperature == nil)
+        #expect(north.word == "CAN'T TELL")
     }
 
     // Scenario: ride-radar: Direction that failed to load

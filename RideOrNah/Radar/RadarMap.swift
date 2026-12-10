@@ -263,6 +263,12 @@ private struct AreaButtons: View {
                                     .shadow(color: .black.opacity(0.9), radius: 2)
                             }
                             VerdictPill(verdict: area.verdict, compact: true)
+                            if let temperature = area.temperature {
+                                Text(temperature)
+                                    .font(.caption.weight(.semibold).monospacedDigit())
+                                    .foregroundStyle(Theme.ink)
+                                    .shadow(color: .black.opacity(0.9), radius: 2)
+                            }
                         }
                         .frame(minWidth: 72, minHeight: 44)
                         .contentShape(.rect)

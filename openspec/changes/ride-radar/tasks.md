@@ -91,7 +91,11 @@
   - Pick the tab's SF Symbol and record it in `docs/design-system.md`.
 - [ ] 7.3 (needs Developer Program) On a real iPhone with live WeatherKit, open Today and then Radar. Confirm on the debug weather screen that the request count doesn't change, and that the map shows Apple Maps tiles in dark mode.
 
-## 8. Wrap-up
+## 8. TestFlight feedback, 2026-12-09
 
-- [x] 8.1 Run `make test-kit`, `make test` and `openspec validate --all --strict`, and verify all three pass.
-- [x] 8.2 Run `make spec-coverage CHANGE=ride-radar` and verify it passes, so every scenario in this change links to a test.
+- [x] 8.1 Give `RadarArea` a `temperature` from the point's forecast hour, nil when it's missing or the forecast is too old, and add it to `spoken` after the verdict. Show it under each area's verdict pill on the map, in both Radar views. Verify with Presentation tests linking `ride-radar: Temperature on each area`, `ride-radar: Temperature in metric` and `ride-radar: Area without a temperature`, and re-run the Radar UI tests.
+
+## 9. Wrap-up
+
+- [x] 9.1 Run `make test-kit`, `make test` and `openspec validate --all --strict`, and verify all three pass.
+- [x] 9.2 Run `make spec-coverage CHANGE=ride-radar` and verify it passes, so every scenario in this change links to a test.

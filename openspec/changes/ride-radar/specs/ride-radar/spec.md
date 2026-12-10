@@ -70,6 +70,21 @@ Each area's verdict for an hour SHALL be its sample point's hourly verdict as `r
 - **WHEN** VoiceOver focuses the northwest area while 18:00 is selected and that area is Nah for rain
 - **THEN** VoiceOver reads the direction, the hour, "Nah" and rain
 
+### Requirement: Temperature on each area
+Each area SHALL show its sample point's forecast air temperature for the selected hour, in the rider's units and whole degrees, next to its verdict and in its spoken description. An area SHALL show no temperature when its forecast lacks one for that hour or is too old to judge that hour. Temperatures SHALL NOT change any verdict.
+
+#### Scenario: Temperature on each area
+- **WHEN** units are imperial and at 17:00 the west point's forecast is 47 °F (8.3 °C) and every other point's is 68 °F (20 °C)
+- **THEN** the west area shows 47° and every other area shows 68°
+
+#### Scenario: Temperature in metric
+- **WHEN** units are metric and the center point's forecast at the selected hour is 8.3 °C (47 °F)
+- **THEN** the center area shows 8°
+
+#### Scenario: Area without a temperature
+- **WHEN** the north point's request failed
+- **THEN** the north area shows its verdict and no temperature
+
 ### Requirement: Missing and stale data on the radar
 An area whose sample point has no data for the selected hour SHALL show Unknown, never Ride. The radar SHALL follow the freshness rules of `ride-verdict`: when the forecast is too old for the day shown, every area SHALL show Unknown, and the screen SHALL state the cause and the next step as Today does. The screen SHALL show how long ago the forecast was updated, mark it as based on an older forecast when it is more than 3 hours old, and say when refreshing is paused by the daily budget, when the device is offline, and which directions couldn't be checked.
 

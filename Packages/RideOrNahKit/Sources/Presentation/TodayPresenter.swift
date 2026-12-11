@@ -219,17 +219,19 @@ public struct TodayPresenter: Sendable {
         snapshot?.samples.first { $0.position == .center }?.hours ?? []
     }
 
+    /// Measured temperatures when they're under an hour old, else the current hour's forecast,
+    /// value by value. Rain chance only comes from the forecast.
     func current(snapshot: ForecastSnapshot?, now: Date) -> CurrentConditions? {
-        guard
-            let hour = centerHours(snapshot).first(where: { $0.start <= now && now < $0.start.addingTimeInterval(3600) }
-            )
-        else {
-            return nil
+        let hour = centerHours(snapshot).first { $0.start <= now && now < $0.start.addingTimeInterval(3600) }
+        let measured = snapshot?.samples.first { $0.position == .center }?.now.flatMap { reading in
+            reading.asOf <= now.addingTimeInterval(5 * 60) && reading.asOf >= now.addingTimeInterval(-60 * 60)
+                ? reading : nil
         }
+        guard hour != nil || measured != nil else { return nil }
         return CurrentConditions(
-            air: hour.temperature.map(formatter.temperature) ?? "—",
-            feelsLike: hour.feelsLike.map(formatter.temperature) ?? "—",
-            rainChance: hour.precipitationChance.map(formatter.percent) ?? "—")
+            air: (measured?.temperature ?? hour?.temperature).map(formatter.temperature) ?? "—",
+            feelsLike: (measured?.feelsLike ?? hour?.feelsLike).map(formatter.temperature) ?? "—",
+            rainChance: hour?.precipitationChance.map(formatter.percent) ?? "—")
     }
 
     func daylight(snapshot: ForecastSnapshot?, now: Date) -> DaylightContent? {

@@ -30,15 +30,79 @@ struct TodayTests {
     }
 
     // Scenario: verdict-display: Done for today
-    @Test("Done for today")
+    @Test("Done for today: tonight's call")
     func doneForToday() {
         var scene = Scene()
         scene.now = Scene.at(19)
         let today = scene.today
-        #expect(today.verdict == nil)
-        #expect(today.summary == "Today's riding windows are over")
+        #expect(today.callLabel == "Tonight's call")
+        #expect(today.verdict == .ride)
+        #expect(today.word == "RIDE")
+        #expect(today.summary == "Clear until 2 AM")
+        #expect(today.note == "After dark · judged until 2 AM")
+        #expect(today.tomorrowLabel == "Tomorrow")
         #expect(today.tomorrow?.weekday == "Tue")
         #expect(today.tomorrow?.verdict == .ride)
+        #expect(today.windows.allSatisfy { $0.isEnded })
+    }
+
+    // Scenario: verdict-display: Call after dark
+    @Test("Call after dark")
+    func callAfterDark() {
+        var scene = Scene()
+        scene.profile.windows = []
+        scene.now = Scene.at(20, 40)
+        // Freezing from 11 PM, darkness included in the call.
+        scene.weather = { hour, _ in
+            let clock = Scene.hour(hour.start)
+            if clock >= 23 || clock < 2 {
+                hour.temperature = -10
+                hour.feelsLike = -15
+            }
+        }
+        let today = scene.today
+        #expect(today.callLabel == "Tonight's call")
+        #expect(today.word == "NAH")
+        #expect(today.word != "DONE")
+        #expect(!today.reasons.isEmpty)
+        #expect(today.summary.contains("11 PM"))
+        // The same night with mild weather is a Ride.
+        scene.weather = { _, _ in }
+        #expect(scene.today.word == "RIDE")
+    }
+
+    // Scenario: verdict-display: Call after midnight
+    @Test("Call after midnight")
+    func callAfterMidnight() {
+        var scene = Scene()
+        scene.now = Scene.at(day: 1, 0, 30)
+        let today = scene.today
+        #expect(today.callLabel == "Tonight's call")
+        #expect(today.summary == "Clear until 2 AM")
+        #expect(today.tomorrowLabel == "Later today")
+        #expect(today.tomorrow?.weekday == "Tue")
+        #expect(today.windows.isEmpty)
+    }
+
+    // Scenario: verdict-display: Daytime call from 2 AM
+    @Test("Daytime call from 2 AM")
+    func daytimeCallFrom2AM() {
+        var scene = Scene()
+        scene.now = Scene.at(day: 1, 2)
+        let today = scene.today
+        #expect(today.callLabel == "Today's call")
+        #expect(today.summary == "Clear for all your ride windows")
+        #expect(today.tomorrow == nil)
+    }
+
+    @Test func nightCallBeyondTheForecastCantTell() {
+        var scene = Scene()
+        scene.now = Scene.at(19)
+        scene.failed = [.center]
+        let today = scene.today
+        #expect(today.callLabel == "Tonight's call")
+        #expect(today.verdict == .unknown)
+        #expect(today.unknown?.cause == .missingData)
     }
 
     // Scenario: verdict-display: Anytime rider

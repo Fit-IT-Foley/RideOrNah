@@ -69,17 +69,20 @@ struct Scene {
             networkRequests: 0)
     }
 
-    var outlook: [DayEvaluation] {
-        let input = snapshot.evaluationInput(profile: profile.snapshot, now: now, calendar: Scene.calendar)!
-        return VerdictEngine.outlook(for: input)
+    var input: EvaluationInput {
+        snapshot.evaluationInput(profile: profile.snapshot, now: now, calendar: Scene.calendar)!
     }
+
+    var outlook: [DayEvaluation] { VerdictEngine.outlook(for: input) }
 
     var place: ResolvedLocation {
         ResolvedLocation(name: "Home", coordinate: GeoCoordinate(latitude: 40.71, longitude: -74.01))
     }
 
     var today: TodayContent {
-        TodayPresenter(formatter: formatter).content(
-            outlook: outlook, snapshot: snapshot, place: place, profile: profile, radius: radius, now: now)
+        let outlook = outlook
+        return TodayPresenter(formatter: formatter).content(
+            outlook: outlook, snapshot: snapshot, place: place, profile: profile, radius: radius, now: now,
+            tonight: TodayPresenter.tonight(outlook: outlook, input: input))
     }
 }

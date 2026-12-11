@@ -36,7 +36,7 @@ struct TodayView: View {
                         if let text = today.directionText, let directions = today.directions {
                             DirectionCard(text: text, directions: directions, radius: radiusLabel)
                         }
-                        if let tomorrow = today.tomorrow { TomorrowCard(row: tomorrow) }
+                        if let tomorrow = today.tomorrow { TomorrowCard(row: tomorrow, label: today.tomorrowLabel) }
                         if !today.windows.isEmpty { windowsCard(today) }
                         if !today.reasons.isEmpty {
                             ReasonsCard(title: "Why \((today.word).lowercased())", reasons: today.reasons)
@@ -121,7 +121,7 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Rectangle().fill(Theme.inkSecondary).frame(width: 28, height: 1)
-                SectionLabel(text: "Today's call")
+                SectionLabel(text: today.callLabel)
             }
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text(today.word)

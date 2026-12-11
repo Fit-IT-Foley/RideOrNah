@@ -99,9 +99,13 @@ final class ForecastController {
 
     var today: TodayContent? {
         guard let preferences = app.preferences else { return nil }
+        let now = clock()
+        // After dark and until 2 AM, Today judges the hours until 2 AM. Notifications and widgets don't.
+        let input = snapshot?.evaluationInput(profile: preferences.activeProfile.snapshot, now: now, calendar: calendar)
         return TodayPresenter(formatter: formatter).content(
             outlook: outlook, snapshot: snapshot, place: place, profile: preferences.activeProfile,
-            radius: preferences.radius(on: clock(), calendar: calendar), now: clock())
+            radius: preferences.radius(on: now, calendar: calendar), now: now,
+            tonight: TodayPresenter.tonight(outlook: outlook, input: input))
     }
 
     var outlookRows: [OutlookRow] {

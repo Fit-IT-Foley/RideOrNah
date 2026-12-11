@@ -110,6 +110,14 @@ struct RainControllerTests {
         #expect(relaunched.rain.layers(for: .live).areas)
     }
 
+    @Test("Layers saved with the old Roads layer still load")
+    func layersSavedWithRoadsStillLoad() async {
+        let rig = await Self.rig()
+        rig.defaults.set(Data(#"{"areas":true,"paths":false,"roads":false}"#.utf8), forKey: "radar.layers.live")
+        let relaunched = await Self.rig(defaults: rig.defaults)
+        #expect(relaunched.rain.layers(for: .live) == RainController.Layers(areas: true, paths: false))
+    }
+
     // Scenario: live-rain: Live radar while locked
     @Test("Live radar while locked")
     func liveRadarWhileLocked() async {

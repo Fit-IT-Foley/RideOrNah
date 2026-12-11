@@ -119,8 +119,8 @@ struct RadarMap: View {
     }
 }
 
-/// Everything drawn in map coordinates: the roads scrim, areas, rain, the radius ring, storm
-/// paths and the selected cell's ring.
+/// Everything drawn in map coordinates: areas, rain, the radius ring, storm paths and the
+/// selected cell's ring.
 private struct RadarCanvas: View {
     let proxy: MapProxy
     let cameraMoves: Int
@@ -141,9 +141,6 @@ private struct RadarCanvas: View {
         let selectedTrack = rain.tracks.first { $0.id == rain.selectedCell }
         Canvas { context, size in
             _ = cameraMoves
-            if !layers.roads {
-                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.ground.opacity(0.62)))
-            }
             if mode == .glance {
                 for area in areas where !area.boundary.isEmpty {
                     let verdict = verdict(area.position)

@@ -65,7 +65,7 @@
   - The canvas redraws on `onMapCameraChange(.continuous)`, as the area buttons already do.
   - Rain is drawn at 88% opacity, smoothed when a tile is enlarged.
 - In Live radar, the canvas also draws area outlines when Ride areas is on (the `MapPolygon`s would sit under the rain), and storm paths. Area pills and storm-cell hit targets stay as SwiftUI buttons over the canvas.
-- Quick glance draws its areas on the same canvas, so "Roads" off can lay a ground-colored scrim over the base map under every overlay. MapKit has no road-free style.
+- Quick glance draws its areas on the same canvas. A "Roads" layer that laid a ground-colored scrim over the base map was removed after TestFlight feedback on 2026-12-09: riders always want the roads, so the base map shows them in both views.
 - The map is 600 pt tall inside the scrolling screen, so it zooms with a pinch only. A one-finger swipe scrolls the screen instead of panning the map, and the camera stays fitted to the radius. Zooming out loads the extra tiles it reveals.
 - *Alternative considered:* rewriting the map as `MKMapView` with an `MKTileOverlay`. Rejected for this change, because it rewrites the shipped map and its UI tests to get a feature the canvas gives us. Revisit if panning performance on old devices suffers.
 
@@ -144,8 +144,8 @@
 ### Preferences
 - The view and each view's layers are stored in `UserDefaults.standard` (`radar.view`, `radar.layers.glance`, `radar.layers.live`), per device.
 - Defaults:
-  - Quick glance: roads on, storm paths off.
-  - Live radar: roads on, storm paths on, ride areas off.
+  - Quick glance: storm paths off.
+  - Live radar: storm paths on, ride areas off.
 
 ### Fixtures
 - `RainFixture` builds listings and tiles for real request URLs. Tiles are synthetic storms drawn in IEM's palette, or GeoMet's or MRMS's for those services, and encoded with ImageIO.

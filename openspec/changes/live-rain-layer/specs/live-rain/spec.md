@@ -12,10 +12,12 @@ The Radar screen SHALL offer two views:
 - **Live radar** shows observed precipitation from weather radar over the same map.
 
 Quick glance SHALL draw no rain. The first time Radar opens, it SHALL show Quick glance; after that, it SHALL open on the view the rider last used, across launches. Each view SHALL offer its own map layers and remember them across launches:
-- Quick glance: storm paths and roads.
-- Live radar: ride areas, storm paths and roads.
+- Quick glance: storm paths.
+- Live radar: ride areas and storm paths.
 
-In Live radar, ride areas show each area's outline and its verdict for the current hour over the rain. Switching views SHALL stop any playback. Live radar SHALL need access like the rest of the radar: while the radar is locked, Live radar isn't offered and no rain tile is requested.
+Roads and towns from the base map SHALL always show in both views; roads are not a layer the rider can turn off.
+
+In Live radar, ride areas show each area's outline and its verdict for the current hour over the rain. While ride areas are on, selecting an area SHALL list its reasons for the current hour, as Quick glance does for the selected hour (see `ride-radar`); while they are off, no area reasons are shown. Switching views SHALL stop any playback. Live radar SHALL need access like the rest of the radar: while the radar is locked, Live radar isn't offered and no rain tile is requested.
 
 #### Scenario: Radar opens on Quick glance
 - **WHEN** a rider opens the Radar tab for the first time
@@ -32,6 +34,14 @@ In Live radar, ride areas show each area's outline and its verdict for the curre
 #### Scenario: Layers kept per view
 - **WHEN** the rider turns ride areas on in Live radar, switches to Quick glance and back
 - **THEN** Live radar still shows ride areas, and Quick glance's layers are as they were
+
+#### Scenario: Roads always shown
+- **WHEN** the rider looks at the map's layers in Quick glance and in Live radar
+- **THEN** neither view offers a Roads layer, and the base map's roads show in both
+
+#### Scenario: Reasons for an area in Live radar
+- **WHEN** at 08:20 the rider turns ride areas on in Live radar and selects the north area, where a thunderstorm is forecast for that hour
+- **THEN** the north area's reasons for 8 AM are shown and name the thunderstorm
 
 #### Scenario: Live radar while locked
 - **WHEN** a rider without access opens the Radar tab

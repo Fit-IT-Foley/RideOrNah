@@ -18,12 +18,11 @@ final class RainController {
     struct Layers: Codable, Equatable {
         var areas: Bool
         var paths: Bool
-        var roads: Bool
     }
 
     static let defaultLayers: [Mode: Layers] = [
-        .glance: Layers(areas: true, paths: false, roads: true),
-        .live: Layers(areas: false, paths: true, roads: true),
+        .glance: Layers(areas: true, paths: false),
+        .live: Layers(areas: false, paths: true),
     ]
     static let checkEvery: TimeInterval = 5 * 60
     static let frameStep: Duration = .milliseconds(400)

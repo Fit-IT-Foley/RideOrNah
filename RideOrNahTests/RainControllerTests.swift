@@ -273,6 +273,42 @@ struct RainControllerTests {
         #expect(rig.rain.listing?.service == .mrms)
     }
 
+    // Scenario: live-rain: Rain tiles failing
+    @Test("Rain tiles failing")
+    func rainTilesFailing() async {
+        let rig = await Self.rig(.iemTilesDown)
+        await Self.openLive(rig)
+        #expect(rig.rain.listing?.service == .iem)
+        // The next step doesn't wait for the 5-minute check: it moves on straight away.
+        await rig.rain.step()
+        #expect(rig.rain.listing?.service != .iem)
+        #expect(rig.rain.drawnFrame != nil)
+        #expect(rig.rain.content?.noData == nil)
+        #expect(rig.rain.content?.credit != RainService.iem.credit)
+    }
+
+    // Scenario: live-rain: Every rain service failing
+    @Test("Every rain service failing, checked again within 2 minutes")
+    func everyRainServiceFailingIsCheckedSoon() async {
+        let rig = await Self.rig()
+        rig.rain.setOnScreen(true)
+        rig.rain.setMode(.live)
+        await rig.rain.step()
+        for service in RainService.allCases { rig.box.last.setHealth(.status(500), for: service) }
+        rig.clock.set(ForecastControllerTests.monday(8, 22))
+        await rig.rain.step()
+        #expect(rig.rain.check == .failing)
+        #expect(rig.rain.checkInterval <= 2.5 * 60)
+        for service in RainService.allCases { rig.box.last.setHealth(.up(newestAge: 5 * 60), for: service) }
+        rig.clock.set(ForecastControllerTests.monday(8, 22).addingTimeInterval(rig.rain.checkInterval))
+        await rig.rain.step()
+        #expect(rig.rain.listing?.service == .iem)
+        if case .frames = rig.rain.check {
+        } else {
+            Issue.record("expected frames, got \(String(describing: rig.rain.check))")
+        }
+    }
+
     // Scenario: live-rain: No rain, no rain credit
     @Test("No rain, no rain credit")
     func noRainNoRainCredit() async {

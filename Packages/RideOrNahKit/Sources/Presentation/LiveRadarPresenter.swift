@@ -254,7 +254,7 @@ public struct LiveRadarPresenter: Sendable {
         case .failing, .frames:
             return (
                 "Radar not loading",
-                "The radar services aren't responding. Ride or Nah will try again in a few minutes.",
+                "The radar services aren't responding. Ride or Nah will try again in a minute or two.",
                 "The radar isn't loading right now."
             )
         case nil:

@@ -61,7 +61,10 @@ public struct RainTileLoad: Sendable, Equatable {
 /// it while the Radar shows rain.
 public actor RainLoader {
     public static let freshFor: TimeInterval = 30 * 60
-    public static let restFor: TimeInterval = 15 * 60
+    /// How long a failed service gets no requests.
+    public static let restFor: TimeInterval = 2 * 60
+    /// How long a service that limits the app's requests (429) gets none, unless it says longer.
+    public static let backOffFor: TimeInterval = 15 * 60
 
     let fetcher: any RainFetching
     let cache: RainTileCache
@@ -104,7 +107,7 @@ public actor RainLoader {
         var old: [RainListing] = []
         for service in services where !isResting(service) {
             do {
-                let (data, response) = try await fetcher.data(from: service.listingURL())
+                let (data, response) = try await fetch(service.listingURL())
                 guard (200..<300).contains(response.statusCode) else {
                     rest(service, response: response)
                     continue
@@ -157,7 +160,7 @@ public actor RainLoader {
             }
             load.requested += 1
             do {
-                let (data, response) = try await fetcher.data(from: service.tileURL(tile, frame: frame))
+                let (data, response) = try await fetch(service.tileURL(tile, frame: frame))
                 guard (200..<300).contains(response.statusCode),
                     let rain = try? RainTile(tile: tile, png: data, service: service)
                 else {
@@ -182,9 +185,23 @@ public actor RainLoader {
         return load
     }
 
+    /// One request, asked a second time when the first times out, can't connect or gets a server
+    /// error, so one slow answer doesn't fail a service. Offline and cancelled requests aren't retried.
+    func fetch(_ url: URL) async throws -> (Data, HTTPURLResponse) {
+        do {
+            let (data, response) = try await fetcher.data(from: url)
+            guard (500..<600).contains(response.statusCode), response.value(forHTTPHeaderField: "Retry-After") == nil
+            else { return (data, response) }
+        } catch let error as URLError
+            where !Self.offlineCodes.contains(error.code) && error.code != .cancelled && !Task.isCancelled
+        {}
+        return try await fetcher.data(from: url)
+    }
+
     func rest(_ service: RainService, response: HTTPURLResponse?) {
         let retryAfter = response?.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 0
-        restingUntil[service] = clock().addingTimeInterval(max(Self.restFor, retryAfter))
+        let rest = response?.statusCode == 429 ? Self.backOffFor : Self.restFor
+        restingUntil[service] = clock().addingTimeInterval(max(rest, retryAfter))
     }
 
     func prune(now: Date) {

@@ -25,6 +25,8 @@ final class RainController {
         .live: Layers(areas: false, paths: true),
     ]
     static let checkEvery: TimeInterval = 5 * 60
+    /// While every service is failing: just past their rest, so the next check reaches them.
+    static let checkWhileFailing: TimeInterval = RainLoader.restFor + 15
     static let frameStep: Duration = .milliseconds(400)
     static let hourStep: Duration = .milliseconds(650)
 
@@ -232,7 +234,7 @@ final class RainController {
     private func run() async {
         while !Task.isCancelled {
             await step()
-            let wait = (lastCheck ?? clock()).addingTimeInterval(Self.checkEvery).timeIntervalSince(clock())
+            let wait = lastCheck.map { $0.addingTimeInterval(checkInterval).timeIntervalSince(clock()) } ?? 0
             try? await Task.sleep(for: .seconds(max(wait, 5)))
         }
     }
@@ -241,7 +243,7 @@ final class RainController {
     func step() async {
         guard wantsRain, let place else { return }
         let now = clock()
-        if lastCheck.map({ now.timeIntervalSince($0) >= Self.checkEvery }) ?? true {
+        if lastCheck.map({ now.timeIntervalSince($0) >= checkInterval }) ?? true {
             let loader = loader(for: place.coordinate)
             let result = await loader.check(at: place.coordinate)
             guard !Task.isCancelled, wantsRain else { return }
@@ -271,6 +273,9 @@ final class RainController {
         if let frame = shownFrame { await load(frame: frame, display: true) }
         await nameCells()
     }
+
+    /// How long after a check the next one is due.
+    var checkInterval: TimeInterval { check == .failing ? Self.checkWhileFailing : Self.checkEvery }
 
     func loader(for center: GeoCoordinate) -> RainLoader {
         if let loader, loaderCenter == center { return loader }
@@ -307,6 +312,8 @@ final class RainController {
         tiles[frame, default: [:]].merge(result.tiles) { _, new in new }
         if result.budgetSpent { budgetSpent = true }
         if result.offline, case .frames = check, tiles[frame]?.isEmpty != false { check = .offline }
+        // The service is resting now: check again at once, so the next one takes over.
+        if result.failed { lastCheck = nil }
         retrack()
         rebuild()
     }

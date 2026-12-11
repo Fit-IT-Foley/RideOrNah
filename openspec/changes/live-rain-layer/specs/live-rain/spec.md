@@ -70,7 +70,7 @@ For each evaluation location, the app SHALL try these services in order, skippin
 
 It SHALL use the first service whose newest frame was observed in the last 30 minutes. A service fails when it returns an error, times out, limits the app's requests, or has nothing observed in the last 30 minutes. The app SHALL then move to the next service without telling the rider or asking them to choose.
 
-A failed service SHALL get no requests for 15 minutes, or until the retry time it gave if that's later, and then SHALL be tried first again. The first service in order SHALL take back over as soon as it delivers. Being offline SHALL NOT count as a service failure.
+Before a request counts as failed, a request that times out, can't connect or gets a server error SHALL be asked once more. A failed service SHALL get no requests for 2 minutes, or until the retry time it gave if that's later, and then SHALL be tried first again. A service that limits the app's requests SHALL get none for 15 minutes, or until its retry time if that's later. When a service's tiles fail, the app SHALL move to the next service straight away instead of waiting for the next check. The first service in order SHALL take back over as soon as it delivers. Being offline SHALL NOT count as a service failure.
 
 The rider SHALL NOT be able to see a list of services, or pick, order or switch one off; a service's name appears only in its credit. The map SHALL never show tiles from two services at the same time.
 
@@ -83,12 +83,24 @@ The rider SHALL NOT be able to see a list of services, or pick, order or switch 
 - **THEN** the map shows the MRMS frame
 
 #### Scenario: First rain service back
-- **WHEN** the Iowa Environmental Mesonet failed at 08:00, NOAA MRMS took over, and at the first check after 08:15 the Mesonet delivers a fresh frame
+- **WHEN** the Iowa Environmental Mesonet failed at 08:00, NOAA MRMS took over, and at the first check after 08:02 the Mesonet delivers a fresh frame
 - **THEN** the map shows the Mesonet's frame with its credit, and no more MRMS tiles are requested
 
 #### Scenario: Failed rain service rests
-- **WHEN** the Iowa Environmental Mesonet failed at 08:00 and the rider keeps Live radar open until 08:10
-- **THEN** no request goes to the Mesonet before 08:15
+- **WHEN** the Iowa Environmental Mesonet failed at 08:00 and the rider keeps Live radar open
+- **THEN** no request goes to the Mesonet before 08:02, and from 08:02 it's tried first again
+
+#### Scenario: One slow answer isn't a failure
+- **WHEN** a request to the Iowa Environmental Mesonet times out once and its retry answers
+- **THEN** the map shows the Mesonet's rain, and no service is marked as failing
+
+#### Scenario: Rain service limiting the app
+- **WHEN** the Iowa Environmental Mesonet answers at 08:00 that the app is making too many requests
+- **THEN** that request isn't retried, the next service takes over, and no request goes to the Mesonet before 08:15
+
+#### Scenario: Rain tiles failing
+- **WHEN** the Iowa Environmental Mesonet lists a fresh frame but its tiles fail
+- **THEN** the next service takes over straight away and its rain and credit are shown, without an error message
 
 #### Scenario: Offline is not a rain service failure
 - **WHEN** the device goes offline while Live radar is open and then reconnects
@@ -125,7 +137,7 @@ When the newest frame Live radar can show is more than 30 minutes old, the scree
 - the device is offline with no recent frame cached
 - the daily budget is spent with nothing recent cached
 
-In that case Play and the timeline SHALL be unavailable, no credit SHALL be shown, and the app SHALL try again at the next check.
+In that case Play and the timeline SHALL be unavailable, and no credit SHALL be shown. The app SHALL try again at the next check, which comes within 2½ minutes while every service is failing.
 
 #### Scenario: Old rain frame
 - **WHEN** the newest frame from every covering service is 45 minutes old
@@ -141,7 +153,7 @@ In that case Play and the timeline SHALL be unavailable, no credit SHALL be show
 
 #### Scenario: Every rain service failing
 - **WHEN** the evaluation location is Toronto, Live radar is open, and every covering service fails
-- **THEN** no rain is shown, the screen says the radar isn't loading right now and that the ride areas still work, and the next check tries again
+- **THEN** no rain is shown, the screen says the radar isn't loading right now and that the ride areas still work, and the app tries again within 2½ minutes
 
 ### Requirement: Rain colors and key
 Live radar SHALL draw rain on one scale of 8 bands, whatever service supplied it: 15–20, 20–30, 30–35, 35–40, 40–45, 45–50, 50–60 and 60+ dBZ. Rain rates from Environment Canada SHALL be converted to the same scale using Z = 200R^1.6. The bands SHALL group into four strengths:

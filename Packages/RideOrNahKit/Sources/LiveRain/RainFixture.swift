@@ -22,6 +22,8 @@
             case unavailable
             /// The Iowa Environmental Mesonet answers 503.
             case iemDown
+            /// The Iowa Environmental Mesonet lists fresh frames, but its tiles answer 500.
+            case iemTilesDown
             /// The storm, with today's tile budget already spent.
             case budgetSpent
         }
@@ -33,6 +35,8 @@
             case status(Int)
             case timeout
             case offline
+            /// Lists frames this old, but every tile answers 500.
+            case tilesFail(newestAge: TimeInterval)
         }
 
         public let scenario: Scenario
@@ -41,6 +45,8 @@
         private let lock = NSLock()
         private var health: [RainService: Health]
         private var requests: [URL] = []
+        /// Requests each service fails (timing out) before its health applies again.
+        private var blips: [RainService: Int] = [:]
 
         public init(scenario: Scenario, center: GeoCoordinate, clock: @escaping @Sendable () -> Date) {
             self.scenario = scenario
@@ -49,6 +55,7 @@
             let age: TimeInterval = scenario == .old ? 45 * 60 : 5 * 60
             var health = Dictionary(uniqueKeysWithValues: RainService.allCases.map { ($0, Health.up(newestAge: age)) })
             if scenario == .iemDown { health[.iem] = .status(503) }
+            if scenario == .iemTilesDown { health[.iem] = .tilesFail(newestAge: age) }
             if scenario == .offline { health = health.mapValues { _ in .offline } }
             self.health = health
         }
@@ -63,6 +70,11 @@
 
         public func setHealth(_ health: Health, for service: RainService) {
             lock.withLock { self.health[service] = health }
+        }
+
+        /// Makes the service's next `count` requests time out, then answer as its health says.
+        public func blip(_ service: RainService, count: Int = 1) {
+            lock.withLock { blips[service, default: 0] += count }
         }
 
         /// Every URL asked for so far.
@@ -85,6 +97,10 @@
             let service = RainService.allCases.first { $0.host == url.host() }
             let health = lock.withLock { () -> Health? in
                 requests.append(url)
+                if let service, let left = blips[service], left > 0 {
+                    blips[service] = left - 1
+                    return .timeout
+                }
                 return service.flatMap { self.health[$0] }
             }
             guard let service, let health else { throw URLError(.badURL) }
@@ -92,6 +108,10 @@
             case .offline: throw URLError(.notConnectedToInternet)
             case .timeout: throw URLError(.timedOut)
             case .status(let code): return (Data(), Self.response(url, code))
+            case .tilesFail(let age):
+                if Self.isTile(url) { return (Data(), Self.response(url, 500)) }
+                let newest = Self.newestFrame(service, now: clock(), age: age)
+                return (listing(service, newest: newest), Self.response(url, 200))
             case .up(let age):
                 let newest = Self.newestFrame(service, now: clock(), age: age)
                 if Self.isTile(url) {
@@ -187,7 +207,7 @@
             case .lightOnly:
                 let rain = center.offset(east: 0, north: -(8 * 1_609.344 + 1_500))
                 return coordinate.distance(to: rain) <= 1_500 ? 2 : 0
-            case .storm, .old, .iemDown, .budgetSpent:
+            case .storm, .old, .iemDown, .iemTilesDown, .budgetSpent:
                 let reference = Self.newestFrame(.iem, now: clock(), age: scenario == .old ? 45 * 60 : 5 * 60)
                 let diagonal = Self.cellDistance / 2.0.squareRoot()
                 let farDiagonal = 20 * 1_609.344 / 2.0.squareRoot()

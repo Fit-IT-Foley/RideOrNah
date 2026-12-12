@@ -121,7 +121,10 @@
   - otherwise keeps the freshest one it got, marked old
 - **Failures:**
   - Failing means a non-2xx status, a timeout, `429`/`503`, or a listing that can't be parsed.
-  - `Retry-After` is honoured when it's longer than 15 minutes.
+  - A timeout, a connection error or a `5xx` without `Retry-After` is asked once more before it counts (`RainLoader.fetch`). A `429` isn't retried.
+  - A failed service rests 2 minutes (`restFor`). A `429` rests 15 minutes (`backOffFor`). `Retry-After` is honoured when it's longer.
+  - A tile failure rests the service and clears the controller's last check, so its next step (5 seconds later) re-checks and the next service takes over. While every service fails, `RainController` checks every 2¼ minutes (`checkWhileFailing`, just past the rest) instead of every 5.
+  - Why 2 minutes, not 15 (TestFlight, 11 Dec): one slow tile or listing used to rest a service for 15 minutes, so a short blip across the three services left Radar empty for a quarter of an hour. A listing every 2 minutes per service, only while Live radar is on screen, is still light on the free services, and the tile budget still caps tiles.
   - `URLError` offline codes (`notConnectedToInternet`, `networkConnectionLost`, `dataNotAllowed`, `internationalRoamingOff`) mean offline, not failure.
 - **Rest:** in memory for the app's lifetime. Widgets never fetch rain, so nothing needs sharing.
 - **Budget:** `RainTileBudget` copies `RequestBudget` (UserDefaults, local-day keys, limit 2,000). Each tile request reserves 1. The budget isn't in the app group, because only the app uses it.

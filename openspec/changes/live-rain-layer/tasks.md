@@ -113,11 +113,15 @@
 - [x] 8.1 Remove the Roads layer: drop `roads` from `RainController.Layers` and its defaults, the Roads chip and the canvas scrim, so the base map's roads always show. Stored layers that still carry `roads` keep decoding. Verify with a UI test linking `live-rain: Roads always shown`: neither view offers `radar.layer.roads`.
 - [x] 8.2 Show the selected area's reasons in Live radar while ride areas are on, for the current hour, with the same `radar.reasons` card as Quick glance. Verify with a UI test on the `stormToTheNorth` fixture linking `live-rain: Reasons for an area in Live radar`.
 
-## 9. Integration
+## 9. TestFlight feedback, 2026-12-11
 
-- [x] 9.1 Simulator check with live services (no fixture), done 2026-12-06:
+- [x] 9.1 Keep the radar up through brief service trouble (feedback: "the radar should never not load"). Retry a request once when it times out, can't connect or gets a server error. Rest a failed service for 2 minutes (15, or its retry time, only on a 429). Move to the next service as soon as tiles fail, and check again within 2½ minutes while every service fails. Add `iemTilesDown`, `tilesFail` and `blip` to `RainFixture`. Verify with LiveRain tests linking `live-rain: First rain service back`, `live-rain: Failed rain service rests`, `live-rain: One slow answer isn't a failure`, `live-rain: Rain service limiting the app` and `live-rain: Every rain service failing`, and RainController tests linking `live-rain: Rain tiles failing` and `live-rain: Every rain service failing`.
+
+## 10. Integration
+
+- [x] 10.1 Simulator check with live services (no fixture), done 2026-12-06:
   - Live radar at the stubbed New York location showed live IEM rain with its credit during widespread rain. That run led to the stricter cell and track rules in design.md.
   - A live loader probe (not committed) decoded fresh frames from GeoMet at Toronto, MRMS at Anchorage and IEM at Denver.
   - The fixture screenshots were compared with the design board.
-- [ ] 9.2 Run `make test-kit`, `make build`, `make test` and `openspec validate --all --strict`. All must pass.
-- [ ] 9.3 Run `make spec-coverage CHANGE=live-rain-layer`. It must pass.
+- [ ] 10.2 Run `make test-kit`, `make build`, `make test` and `openspec validate --all --strict`. All must pass.
+- [ ] 10.3 Run `make spec-coverage CHANGE=live-rain-layer`. It must pass.

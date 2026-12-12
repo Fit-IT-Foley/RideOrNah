@@ -78,7 +78,7 @@ struct LoaderTests {
         rig.fixture.setHealth(.status(503), for: .geomet)
         #expect(await rig.loader.check(at: Places.denver).listing?.service == .mrms)
         rig.fixture.setHealth(.up(newestAge: 5 * 60), for: .iem)
-        rig.clock.set(Times.at(14, 15, 30))
+        rig.clock.set(Times.at(14, 2, 30))
         let check = await rig.loader.check(at: Places.denver)
         #expect(check.listing?.service == .iem)
         let mrmsBefore = rig.fixture.requests(to: .mrms).count
@@ -94,14 +94,64 @@ struct LoaderTests {
         let rig = Rig(at: Places.denver, now: Times.at(14, 0))
         rig.fixture.setHealth(.status(503), for: .iem)
         _ = await rig.loader.check(at: Places.denver)
+        // The 503 was asked twice: the request and its one retry.
+        #expect(rig.fixture.requests(to: .iem).count == 2)
         rig.fixture.setHealth(.up(newestAge: 5 * 60), for: .iem)
-        for minute in [5, 10, 14] {
-            rig.clock.set(Times.at(14, minute))
+        for second in [30, 60, 119] {
+            rig.clock.set(Times.at(14, 0).addingTimeInterval(TimeInterval(second)))
             #expect(await rig.loader.check(at: Places.denver).listing?.service == .geomet)
         }
+        #expect(rig.fixture.requests(to: .iem).count == 2)
+        rig.clock.set(Times.at(14, 2))
+        #expect(await rig.loader.check(at: Places.denver).listing?.service == .iem)
+    }
+
+    // Scenario: live-rain: One slow answer isn't a failure
+    @Test("One slow answer isn't a failure")
+    func oneSlowAnswerIsntAFailure() async throws {
+        let rig = Rig(at: Places.denver)
+        rig.fixture.blip(.iem)
+        let check = await rig.loader.check(at: Places.denver)
+        #expect(check.listing?.service == .iem)
+        #expect(!check.isOld)
+        #expect(await !rig.loader.isResting(.iem))
+        #expect(rig.fixture.requests(to: .geomet).isEmpty)
+        // A tile that times out once loads on its retry.
+        let newest = try #require(check.listing?.newest)
+        rig.fixture.blip(.iem)
+        let load = await rig.loader.tiles(Rig.tiles(), frame: newest, service: .iem)
+        #expect(load.tiles.count == Rig.tiles().count)
+        #expect(!load.failed)
+        #expect(await !rig.loader.isResting(.iem))
+    }
+
+    // Scenario: live-rain: Rain service limiting the app
+    @Test("Rain service limiting the app")
+    func rainServiceLimitingTheApp() async {
+        let rig = Rig(at: Places.denver, now: Times.at(14, 0))
+        rig.fixture.setHealth(.status(429), for: .iem)
+        #expect(await rig.loader.check(at: Places.denver).listing?.service == .geomet)
+        // A 429 isn't retried.
+        #expect(rig.fixture.requests(to: .iem).count == 1)
+        rig.fixture.setHealth(.up(newestAge: 5 * 60), for: .iem)
+        rig.clock.set(Times.at(14, 14, 59))
+        #expect(await rig.loader.check(at: Places.denver).listing?.service == .geomet)
         #expect(rig.fixture.requests(to: .iem).count == 1)
         rig.clock.set(Times.at(14, 15))
         #expect(await rig.loader.check(at: Places.denver).listing?.service == .iem)
+    }
+
+    @Test func failingTilesRestTheirService() async throws {
+        let rig = Rig(at: Places.denver)
+        rig.fixture.setHealth(.tilesFail(newestAge: 5 * 60), for: .iem)
+        let check = await rig.loader.check(at: Places.denver)
+        let newest = try #require(check.listing?.newest)
+        #expect(check.listing?.service == .iem)
+        let load = await rig.loader.tiles(Rig.tiles(), frame: newest, service: .iem)
+        #expect(load.failed)
+        // The first tile and its retry, then no more while the service rests.
+        #expect(rig.fixture.requests(to: .iem, tilesOnly: true).count == 2)
+        #expect(await rig.loader.check(at: Places.denver).listing?.service == .geomet)
     }
 
     @Test func retryAfterLongerThanTheRestIsHonoured() async {
@@ -143,9 +193,9 @@ struct LoaderTests {
         rig.fixture.setHealth(.status(500), for: .geomet)
         rig.fixture.setHealth(.timeout, for: .mrms)
         #expect(await rig.loader.check(at: Places.toronto) == .failing)
-        // The next check, after the rest, tries again.
+        // The next check, after the 2-minute rest, tries again.
         rig.fixture.setHealth(.up(newestAge: 5 * 60), for: .geomet)
-        rig.clock.advance(minutes: 15)
+        rig.clock.advance(minutes: 2)
         #expect(await rig.loader.check(at: Places.toronto).listing?.service == .geomet)
     }
 
@@ -178,7 +228,7 @@ struct LoaderTests {
         #expect(first.isOld)
         let age = first.listing.map { rig.clock.now.timeIntervalSince($0.newest!) }
         #expect(age.map { abs($0 - 45 * 60) < 1 } == true)
-        rig.clock.advance(minutes: 5)
+        rig.clock.advance(minutes: 1)
         let second = await rig.loader.check(at: Places.denver)
         #expect(second.isOld)
         #expect(second.listing == first.listing)

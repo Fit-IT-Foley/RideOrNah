@@ -71,6 +71,10 @@ public struct TodayContent: Sendable, Equatable {
     public var staleNote: String?
     public var notes: [String]
     public var unknown: UnknownContent?
+    /// `Today's call`, or `Tonight's call` after dark.
+    public var callLabel = "Today's call"
+    /// What the `tomorrow` row is: `Tomorrow`, or `Later today` between midnight and 2 AM.
+    public var tomorrowLabel = "Tomorrow"
 }
 
 /// Everything the Today screen says, from the engine's outlook and the forecast snapshot.
@@ -79,12 +83,34 @@ public struct TodayPresenter: Sendable {
 
     public init(formatter: DisplayFormatter) { self.formatter = formatter }
 
+    /// When a night call applies, the hours it covers: from now until 2 AM, once today's daylight
+    /// or ride windows are over, and from midnight until 2 AM. Nil while the daytime call applies.
+    public static func tonightRange(outlook: [DayEvaluation]?, now: Date, calendar: Calendar) -> DateInterval? {
+        let startOfDay = calendar.startOfDay(for: now)
+        guard let twoToday = calendar.date(bySettingHour: 2, minute: 0, second: 0, of: startOfDay) else { return nil }
+        if now < twoToday { return DateInterval(start: now, end: twoToday) }
+        guard let today = outlook?.first, today.status != .evaluated,
+            let nextDay = calendar.date(byAdding: .day, value: 1, to: startOfDay),
+            let twoTomorrow = calendar.date(bySettingHour: 2, minute: 0, second: 0, of: nextDay)
+        else { return nil }
+        return DateInterval(start: now, end: twoTomorrow)
+    }
+
+    /// Tonight's call, judged like a ride window over `tonightRange`, or nil while the daytime call applies.
+    public static func tonight(outlook: [DayEvaluation]?, input: EvaluationInput?) -> RangeEvaluation? {
+        guard let input, let range = tonightRange(outlook: outlook, now: input.now, calendar: input.calendar) else {
+            return nil
+        }
+        return VerdictEngine.evaluate(range: range, in: input)
+    }
+
     /// - Parameters:
     ///   - outlook: The engine's outlook, or nil when there was no forecast to evaluate.
     ///   - place: The resolved evaluation place, or nil when there's no location.
+    ///   - tonight: Tonight's call, from `tonight(outlook:input:)`. When set, it's the call Today shows.
     public func content(
         outlook: [DayEvaluation]?, snapshot: ForecastSnapshot?, place: ResolvedLocation?, profile: RiderProfile,
-        radius: RadiusPreset, now: Date
+        radius: RadiusPreset, now: Date, tonight: RangeEvaluation? = nil
     ) -> TodayContent {
         var content = TodayContent(
             verdict: nil, word: "", summary: "", note: nil, tomorrow: nil, windows: [], reasons: [], directions: nil,
@@ -100,6 +126,9 @@ public struct TodayPresenter: Sendable {
             return unknown(cause(for: snapshot?.outcome), into: content)
         }
         if case .stale = today.freshness { content.staleNote = "Based on an older forecast" }
+        if let tonight {
+            return night(tonight, outlook: outlook, profile: profile, radius: radius, now: now, into: content)
+        }
 
         switch today.status {
         case .noRideWindowsRemaining, .noDaylightRemaining:
@@ -144,6 +173,35 @@ public struct TodayPresenter: Sendable {
     }
 
     // MARK: Parts
+
+    /// The night call: the hours from now until 2 AM, darkness included, and the next daytime call.
+    func night(
+        _ tonight: RangeEvaluation, outlook: [DayEvaluation], profile: RiderProfile, radius: RadiusPreset, now: Date,
+        into content: TodayContent
+    ) -> TodayContent {
+        var content = content
+        content.callLabel = "Tonight's call"
+        let isAfterMidnight = formatter.calendar.isDate(tonight.range.end, inSameDayAs: now)
+        content.tomorrowLabel = isAfterMidnight ? "Later today" : "Tomorrow"
+        let next = isAfterMidnight ? outlook.first : outlook.dropFirst().first
+        content.tomorrow = next.map { OutlookPresenter(formatter: formatter).row($0, profile: profile, now: now) }
+        if !isAfterMidnight, let today = outlook.first { content.windows = windowRows(today, radius: radius, now: now) }
+        if tonight.verdict == .unknown {
+            return unknown(tonight.unknownReason == .forecastTooOld ? .forecastTooOld : .missingData, into: content)
+        }
+        let until = formatter.time(tonight.range.end)
+        content.verdict = tonight.verdict
+        content.word = VerdictWords.word(tonight.verdict)
+        content.summary =
+            tonight.verdict == .ride ? "Clear until \(until)" : (tonight.breaches.first.map(formatter.summary) ?? "")
+        content.note = "After dark · judged until \(until)"
+        content.reasons = tonight.breaches.map {
+            ReasonRow(
+                severity: $0.severity, title: formatter.reasonTitle($0), limit: formatter.reasonLimit($0),
+                detail: formatter.reasonDetail($0))
+        }
+        return content
+    }
 
     func unknown(_ cause: UnknownCause, into content: TodayContent) -> TodayContent {
         var content = content

@@ -167,12 +167,13 @@ struct SeverityTag: View {
     }
 }
 
-/// When today is over: tomorrow's call.
+/// Beside tonight's call: the next daytime call, tomorrow's or, after midnight, later today's.
 struct TomorrowCard: View {
     let row: OutlookRow
+    var label = "Tomorrow"
     var body: some View {
         Card {
-            SectionLabel(text: "Tomorrow")
+            SectionLabel(text: label)
             HStack(spacing: 12) {
                 if let verdict = row.verdict { VerdictPill(verdict: verdict) }
                 Text(row.summary).font(.subheadline).foregroundStyle(Theme.inkSecondary)

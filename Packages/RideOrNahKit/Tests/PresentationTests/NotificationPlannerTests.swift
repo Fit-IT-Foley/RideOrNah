@@ -27,7 +27,8 @@ struct NotificationPlannerTests {
     func rideMorning() {
         let first = Self.plan(Self.sundayEvening).first
         #expect(first?.fireDate == Scene.at(6, 30))
-        #expect(first?.body.hasPrefix("Ride: clear 7–9 AM and 4–6 PM.") == true)
+        #expect(first?.title == "Ride today")
+        #expect(first?.body.hasPrefix("Clear 7–9 AM and 4–6 PM.") == true)
     }
 
     // Scenario: ride-notifications: Maybe morning
@@ -49,8 +50,23 @@ struct NotificationPlannerTests {
                 hour.uvIndex = 9
             }
         }
-        let body = Self.plan(scene).first?.body
-        #expect(body == "Maybe: gusts up to 34 mph to the west, 4–6 PM. Clear to the south.")
+        let first = Self.plan(scene).first
+        #expect(first?.title == "Maybe today")
+        #expect(first?.body == "Gusts up to 34 mph to the west, 4–6 PM. Clear to the south.")
+    }
+
+    // Scenario: ride-notifications: Nah morning
+    @Test("Nah morning")
+    func nahMorning() {
+        var scene = Scene()
+        scene.now = Scene.at(day: 0, 5, 50)
+        scene.weather = { hour, _ in
+            if (7..<12).contains(Scene.hour(hour.start)) { hour.precipitationChance = 0.9 }
+        }
+        let first = Self.plan(scene).first
+        #expect(first?.title == "Nah today")
+        #expect(first?.body.hasPrefix("Rain likely") == true)
+        #expect(first?.body.contains("Nah") == false)
     }
 
     // Scenario: ride-notifications: No background time granted
@@ -59,29 +75,31 @@ struct NotificationPlannerTests {
         let planned = Self.plan(Self.sundayEvening)
         #expect(planned.count == 3)
         #expect(planned.map(\.fireDate) == [Scene.at(6, 30), Scene.at(day: 1, 6, 30), Scene.at(day: 2, 6, 30)])
-        #expect(planned[0].body.contains("Ride: clear"))
+        #expect(planned[0].title == "Ride today")
     }
 
     // Scenario: ride-notifications: Last night's forecast
     @Test("Last night's forecast")
     func lastNightsForecast() {
-        let body = Self.plan(Self.sundayEvening).first?.body
-        #expect(body == "Ride: clear 7–9 AM and 4–6 PM. Based on last night's forecast.")
+        let first = Self.plan(Self.sundayEvening).first
+        #expect(first?.title == "Ride today")
+        #expect(first?.body == "Clear 7–9 AM and 4–6 PM. Based on last night's forecast.")
     }
 
     // Scenario: ride-notifications: Too old
     @Test("Too old")
     func tooOld() {
         let planned = Self.plan(Self.sundayEvening)
+        #expect(planned[1].title == "No call yet")
         #expect(planned[1].body == NotificationPlanner.tooOldBody)
+        #expect(planned[2].title == "No call yet")
         #expect(planned[2].body == NotificationPlanner.tooOldBody)
-        #expect(!planned[1].body.contains("Ride:"))
     }
 
     @Test func freshForecastHasNoAgeNote() {
         var scene = Scene()
         scene.now = Scene.at(5, 20)
-        #expect(Self.plan(scene).first?.body == "Ride: clear 7–9 AM and 4–6 PM.")
+        #expect(Self.plan(scene).first?.body == "Clear 7–9 AM and 4–6 PM.")
     }
 
     @Test func offOrPastTimesPlanNothingForThem() {

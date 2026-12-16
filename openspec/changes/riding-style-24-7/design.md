@@ -10,7 +10,7 @@
 - **Midnight ends.** `interval(of:on:)` maps an end of 1440 to the next day's start of day, so DST days get 23 or 25 hours.
 - **Today's hours.** A window that covers the whole day counts only hours that haven't ended, like daylight on a day without windows. Other in-progress windows keep counting their earlier hours, as now. The window doesn't end until midnight, so today always has a verdict.
 - **No tonight's call on a 24/7 day.** `TodayPresenter.tonightRange` returns nil when today has a whole-day window. Today's call already covers the night until midnight, and after midnight a new 24/7 day starts.
-- **Words.** `DisplayFormatter.timeRange` says "all day" for midnight to midnight, so sentences read "Ride: clear all day." `windowRange` says "All day" for row titles. Today's Ride summary is "Clear until midnight". The outlook row and the watch say "Clear around the clock".
+- **Words.** `DisplayFormatter.timeRange` says "all day" for midnight to midnight, so sentences read "Clear all day." `windowRange` says "All day" for row titles. Today's Ride summary is "Clear until midnight". The outlook row and the watch say "Clear around the clock".
 - **Opportunities stay in daylight.** The glossary defines a ride opportunity as daylight hours, and suggestions are meant for planned daytime rides. A 24/7 day still gets them.
 - **Profile editor.** Each window gets an "All day" switch that sets 00:00–24:00 and hides the time pickers. Turning it off sets noon to 1 PM, like a new window, because a time picker can't show 24:00.
 - **Style raw value.** `allTheTime`, since a raw value can't start with a digit. The setup button's identifier is `firstRun.style.allTheTime`.

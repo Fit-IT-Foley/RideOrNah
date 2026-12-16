@@ -39,7 +39,8 @@ struct NotificationPlannerTests {
         #expect(Self.on.weekdays(for: scene.profile) == Set(1...7))
         let planned = Self.plan(scene)
         #expect(planned.map(\.fireDate) == [Scene.at(6, 30), Scene.at(day: 1, 6, 30), Scene.at(day: 2, 6, 30)])
-        #expect(planned.first?.body == "Ride: clear all day. Based on last night's forecast.")
+        #expect(planned.first?.title == "Ride today")
+        #expect(planned.first?.body == "Clear all day. Based on last night's forecast.")
     }
 
     // Scenario: ride-notifications: Maybe morning

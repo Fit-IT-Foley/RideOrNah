@@ -12,13 +12,13 @@ No free service offers forecast radar imagery for North America: the three radar
 
 ## What Changes
 
-- Live radar's time bar continues past Latest into the next 12 hours, one stop per hour (+1 h … +12 h).
+- Live radar's time bar continues past Latest, one stop per hour, for the next 12 or 24 hours. The rider picks 12 or 24 hours in Settings, next to the other Live radar choices; the default is 12 (owner decision, 15 Dec 2026).
 - At a forecast stop, the map shows each ride area's forecast verdict and temperature for that hour, like Quick glance, labelled as a forecast. No rain imagery is drawn there. Storm paths keep their 30-minute estimate and aren't drawn past it.
 - Play runs through the observed hour and then the forecast hours.
 - Forecast stops use the forecast the app already has: no new radar or WeatherKit requests.
 - Not in this change:
   - Forecast rain imagery, which needs a new data source (for example NOAA's gridded forecasts, US only).
-  - Choosing how far ahead (12 or 24 hours) or the step size (15 minutes, hourly).
+  - Changing the step of the forecast stops: they stay hourly, because WeatherKit's forecast is hourly. The step for past rain (15 min, 30 min or 1 hour) is a separate Live radar setting, built in its own change.
   - Which view Radar opens on.
   These stay owner decisions in the TestFlight ledger.
 
@@ -28,7 +28,7 @@ No free service offers forecast radar imagery for North America: the three radar
 - None.
 
 ### Modified Capabilities
-- `live-rain`: Live radar looks ahead up to 12 hours on its time bar.
+- `live-rain`: Live radar looks ahead 12 or 24 hours on its time bar, as the rider chooses.
 
 ## Impact
 

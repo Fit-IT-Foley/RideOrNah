@@ -9,7 +9,7 @@ Every test that proves a scenario links to it with `// Scenario: <capability>: <
 
 ## 2. On-screen refresh
 
-- [x] 2.1 Record `lastAttempt` in `ForecastController.refresh(_:)`, add `keepFresh(sleep:)`, and run it from `RootView` in a task tied to the active scene phase, in place of the forecast refresh on return. Verify with `ForecastControllerTests` linking `weather-data: Open for an hour`, `weather-data: Back on screen soon after a fetch`, `weather-data: Back on screen after the forecast went stale`, `weather-data: On screen while WeatherKit rests` and `weather-data: Away or without access`.
+- [x] 2.1 Record `lastAttempt` in `ForecastController.refresh(_:)`, add `keepFresh(sleep:)`, and run it from `RootView` in a task tied to the active scene phase, alongside the access check and forecast refresh on return, which stay in that order. Verify with `ForecastControllerTests` linking `weather-data: Open for an hour`, `weather-data: Back on screen soon after a fetch`, `weather-data: Back on screen after the forecast went stale`, `weather-data: On screen while WeatherKit rests` and `weather-data: Away or without access`.
 
 ## 3. Notifications
 

@@ -66,7 +66,14 @@ struct RootView: View {
             .task(id: model.preferences?.activeProfileID) { await forecast.refresh(.foreground) }
             .modifier(RainVisibility(rain: rain, tab: model.selectedTab, phase: scenePhase))
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await access.refresh() } }
+                // Access first, so a launch refresh skipped while the subscription was unknown
+                // runs now. Within 30 minutes of a fetch it reuses the cache and asks for nothing.
+                if phase == .active {
+                    Task {
+                        await access.refresh()
+                        await forecast.refresh(.foreground)
+                    }
+                }
             }
             // On screen: refresh when the forecast went stale while away, then every 30 minutes.
             .task(id: scenePhase == .active) { if scenePhase == .active { await forecast.keepFresh() } }

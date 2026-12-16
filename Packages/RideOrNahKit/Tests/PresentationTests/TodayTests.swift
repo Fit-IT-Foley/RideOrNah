@@ -95,6 +95,54 @@ struct TodayTests {
         #expect(today.tomorrow == nil)
     }
 
+    // Scenario: verdict-display: 24/7 rider in the evening
+    @Test("24/7 rider in the evening")
+    func allTheTimeRiderInTheEvening() {
+        var scene = Scene()
+        scene.profile = .defaults(named: "Night owl", style: .allTheTime)
+        scene.now = Scene.at(22)
+        let today = scene.today
+        #expect(today.callLabel == "Today's call")
+        #expect(today.verdict == .ride)
+        #expect(today.word == "RIDE")
+        #expect(today.summary == "Clear until midnight")
+        #expect(today.note == nil)
+        #expect(today.tomorrow == nil)
+        #expect(today.windows.map(\.timeRange) == ["All day"])
+        #expect(today.windows.map(\.relative) == ["Now"])
+        #expect(TodayPresenter.tonightRange(outlook: scene.outlook, now: scene.now, calendar: Scene.calendar) == nil)
+    }
+
+    // Scenario: verdict-display: 24/7 rider after midnight
+    @Test("24/7 rider after midnight")
+    func allTheTimeRiderAfterMidnight() {
+        var scene = Scene()
+        scene.profile = .defaults(named: "Night owl", style: .allTheTime)
+        scene.now = Scene.at(day: 1, 0, 30)
+        // Rain at 3 PM counts: the call covers every hour until midnight.
+        scene.weather = { hour, _ in
+            if hour.start == Scene.at(day: 1, 15) { hour.precipitationChance = 0.9 }
+        }
+        let today = scene.today
+        #expect(today.callLabel == "Today's call")
+        #expect(today.tomorrowLabel == "Tomorrow")
+        #expect(today.tomorrow == nil)
+        #expect(today.verdict == .nah)
+        #expect(today.summary == "Rain likely 3–4 PM (90%)")
+        #expect(scene.outlook[0].windows[0].evaluatedHours == (0..<24).map { Scene.at(day: 1, $0) })
+    }
+
+    @Test func allTheTimeRiderWithAnOldForecastCantTell() {
+        var scene = Scene()
+        scene.profile = .defaults(named: "Night owl", style: .allTheTime)
+        scene.now = Scene.at(22)
+        scene.fetchedAt = Scene.at(day: -1, 6)
+        let today = scene.today
+        #expect(today.callLabel == "Today's call")
+        #expect(today.verdict == .unknown)
+        #expect(today.unknown?.cause == .forecastTooOld)
+    }
+
     @Test func nightCallBeyondTheForecastCantTell() {
         var scene = Scene()
         scene.now = Scene.at(19)

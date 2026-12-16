@@ -37,6 +37,37 @@ struct ProfileTests {
         #expect(RiderProfile.defaults(named: "Any", style: .anytime).windows.isEmpty)
     }
 
+    // Scenario: rider-profiles: 24/7 preset
+    @Test("24/7 preset")
+    func allTheTimePreset() {
+        let windows = RiderProfile.defaults(named: "Night owl", style: .allTheTime).windows
+        #expect(windows == [RideWindow(weekdays: Set(1...7), start: 0, end: 24 * 60)])
+        #expect(windows.allSatisfy { $0.isAllDay })
+        #expect(WindowValidator.problems(in: windows).isEmpty)
+    }
+
+    // Scenario: rider-profiles: All-day window
+    @Test("All-day window")
+    func allDayWindow() {
+        let saturday = RideWindow.allDay(weekdays: [7])
+        #expect(saturday.start == 0 && saturday.end == 24 * 60)
+        #expect(saturday.isAllDay)
+        #expect(WindowValidator.problems(in: [saturday]).isEmpty)
+        #expect(!RideWindow(weekdays: [7], from: (0, 0), to: (23, 0)).isAllDay)
+    }
+
+    @Test func profilesSavedBeforeTwentyFourSevenStillDecode() throws {
+        let limits = String(decoding: try JSONEncoder().encode(Limits.defaults), as: UTF8.self)
+        let json =
+            #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Old","modifiedAt":0,"limits":"# + limits
+            + #","windows":[{"weekdays":[2],"start":420,"end":540}],"radius":40,"minimumRideDuration":7200}"#
+        let profile = try JSONDecoder().decode(RiderProfile.self, from: Data(json.utf8))
+        #expect(profile.windows == [RideWindow(weekdays: [2], from: (7, 0), to: (9, 0))])
+        let allDay = RiderProfile.defaults(named: "24/7", style: .allTheTime)
+        let roundTrip = try JSONDecoder().decode(RiderProfile.self, from: JSONEncoder().encode(allDay))
+        #expect(roundTrip == allDay)
+    }
+
     // Scenario: rider-profiles: Switching bikes
     @Test("Switching bikes")
     func switchingBikes() throws {

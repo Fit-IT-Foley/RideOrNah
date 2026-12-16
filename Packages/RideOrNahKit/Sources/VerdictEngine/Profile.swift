@@ -105,7 +105,8 @@ public struct Limits: Sendable, Codable, Equatable {
 }
 
 /// A recurring stretch of the day the rider rides. Times are wall-clock minutes after midnight
-/// in the device's time zone, and a window never crosses midnight.
+/// in the device's time zone, and a window never crosses midnight. An end of 1440 (24:00) means
+/// the window runs until the next midnight.
 public struct RideWindow: Sendable, Codable, Equatable {
     /// Calendar weekday numbers: 1 is Sunday, 7 is Saturday.
     public var weekdays: Set<Int>
@@ -122,6 +123,17 @@ public struct RideWindow: Sendable, Codable, Equatable {
     public init(weekdays: Set<Int>, from start: (hour: Int, minute: Int), to end: (hour: Int, minute: Int)) {
         self.init(weekdays: weekdays, start: start.hour * 60 + start.minute, end: end.hour * 60 + end.minute)
     }
+
+    /// Minutes in a day: the end of a window that runs until midnight.
+    public static let midnight = 24 * 60
+
+    /// Midnight to midnight on `weekdays`: every hour of the day, darkness included.
+    public static func allDay(weekdays: Set<Int> = Set(1...7)) -> RideWindow {
+        RideWindow(weekdays: weekdays, start: 0, end: midnight)
+    }
+
+    /// True for a window that runs midnight to midnight.
+    public var isAllDay: Bool { start == 0 && end == Self.midnight }
 }
 
 /// The parts of the active profile the engine needs.

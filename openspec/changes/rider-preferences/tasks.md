@@ -34,3 +34,11 @@ Every test that proves a scenario links to it with `// Scenario: <capability>: <
 ## 5. Integration
 
 - [x] 5.1 Verify `make spec-coverage CHANGE=rider-preferences` passes, and that `make test` and `make test-release` pass on both simulators.
+
+## 6. TestFlight feedback, 2026-12-16
+
+The `riding-style-24-7` change carries the engine and display work. These tasks cover this change's spec.
+
+- [x] 6.1 Add the 24/7 preset (`RidingStyle.allTheTime`, every day 00:00–24:00). Verify with a RiderSettings test linked to "24/7 preset".
+- [x] 6.2 Add `RideWindow.allDay` and `isAllDay`, and an "All day" switch in `WindowEditor`. Verify with a RiderSettings test linked to "All-day window", and `make build`.
+- [x] 6.3 Offer "24/7" on "How do you ride?". Verify with a SetupTests UI test linked to "Picking 24/7 in setup".

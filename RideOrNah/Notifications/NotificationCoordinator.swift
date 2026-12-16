@@ -15,6 +15,8 @@ final class NotificationCoordinator {
     private(set) var authorization = NotificationAuthorization.notDetermined
     /// What the next notification will say, for the Alerts tab's preview.
     private(set) var next: PlannedNotification?
+    /// When the background refresh last asked of iOS may start.
+    private(set) var backgroundRefreshBegins: Date?
     /// When access ends because the subscription won't renew; nothing is scheduled past it.
     var accessEnds: () -> Date? = { nil }
     /// Gets the same evaluation, for the watch.
@@ -81,7 +83,10 @@ final class NotificationCoordinator {
         ).filter { item in ends.map { item.fireDate < $0 } ?? true }
         next = plan.first
         await NotificationScheduler.replace(with: plan, in: center)
-        if let first = plan.first { BackgroundRefresh.schedule(beforeNotificationAt: first.fireDate) }
+        if let begin = BackgroundRefresh.nextBegin(fireDates: plan.map(\.fireDate), now: forecast.clock()) {
+            backgroundRefreshBegins = begin
+            BackgroundRefresh.schedule(earliestBegin: begin)
+        }
     }
 
     /// The background refresh: fetch with the background purpose, then rebuild.

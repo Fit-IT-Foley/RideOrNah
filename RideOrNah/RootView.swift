@@ -66,13 +66,10 @@ struct RootView: View {
             .task(id: model.preferences?.activeProfileID) { await forecast.refresh(.foreground) }
             .modifier(RainVisibility(rain: rain, tab: model.selectedTab, phase: scenePhase))
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    Task {
-                        await access.refresh()
-                        await forecast.refresh(.foreground)
-                    }
-                }
+                if phase == .active { Task { await access.refresh() } }
             }
+            // On screen: refresh when the forecast went stale while away, then every 30 minutes.
+            .task(id: scenePhase == .active) { if scenePhase == .active { await forecast.keepFresh() } }
             .onChange(of: model.preferences?.activeProfile) { _, _ in forecast.evaluate() }
             #if DEBUG
                 .sheet(isPresented: $showsWeatherDebug) { WeatherDebugView() }

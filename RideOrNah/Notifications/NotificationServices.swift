@@ -14,7 +14,7 @@ protocol NotificationCentering: AnyObject {
     func requestAuthorization() async -> Bool
     func pendingIdentifiers() async -> [String]
     func remove(_ identifiers: [String])
-    func add(id: String, body: String, at date: Date, day: Date, calendarRange: DateInterval?) async
+    func add(id: String, title: String, body: String, at date: Date, day: Date, calendarRange: DateInterval?) async
 }
 
 /// The Add to Calendar action on a ride notification.
@@ -65,8 +65,9 @@ final class LiveNotificationCenter: NotificationCentering {
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
-    func add(id: String, body: String, at date: Date, day: Date, calendarRange: DateInterval?) async {
+    func add(id: String, title: String, body: String, at date: Date, day: Date, calendarRange: DateInterval?) async {
         let content = UNMutableNotificationContent()
+        content.title = title
         content.body = body
         content.sound = .default
         content.userInfo = ["day": day.timeIntervalSince1970]
@@ -86,7 +87,8 @@ final class LiveNotificationCenter: NotificationCentering {
     /// For tests and UI tests: records requests and answers the prompt without the system dialog.
     final class StubNotificationCenter: NotificationCentering {
         var status: NotificationAuthorization
-        private(set) var pending: [String: (body: String, date: Date, calendarRange: DateInterval?)] = [:]
+        private(set) var pending: [String: (title: String, body: String, date: Date, calendarRange: DateInterval?)] =
+            [:]
 
         init(status: NotificationAuthorization) { self.status = status }
 
@@ -97,8 +99,9 @@ final class LiveNotificationCenter: NotificationCentering {
         }
         func pendingIdentifiers() async -> [String] { Array(pending.keys) }
         func remove(_ identifiers: [String]) { for id in identifiers { pending[id] = nil } }
-        func add(id: String, body: String, at date: Date, day: Date, calendarRange: DateInterval?) async {
-            pending[id] = (body, date, calendarRange)
+        func add(id: String, title: String, body: String, at date: Date, day: Date, calendarRange: DateInterval?) async
+        {
+            pending[id] = (title, body, date, calendarRange)
         }
     }
 #endif
@@ -127,7 +130,8 @@ enum NotificationScheduler {
         center.remove(existing)
         for item in plan {
             await center.add(
-                id: item.id, body: item.body, at: item.fireDate, day: item.day, calendarRange: item.calendarRange)
+                id: item.id, title: item.title, body: item.body, at: item.fireDate, day: item.day,
+                calendarRange: item.calendarRange)
         }
     }
 }

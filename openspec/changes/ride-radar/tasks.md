@@ -99,3 +99,8 @@
 
 - [x] 9.1 Run `make test-kit`, `make test` and `openspec validate --all --strict`, and verify all three pass.
 - [x] 9.2 Run `make spec-coverage CHANGE=ride-radar` and verify it passes, so every scenario in this change links to a test.
+
+## 10. TestFlight feedback, 2026-12-16
+
+- [x] 10.1 Move the verdict key into the map (feedback: "put the ride maybe not and can't tell icons at the top embedded inside the map"). Draw it as a glass row under the layer chips whenever the map shows ride areas, with `radar.key` and a spoken label naming all four. Give the map the same top inset in both views, so the key coming and going never moves the map. Keep the hour strip's marks in a timeline key card after the map, as `radar.hourKey`. Verify with a UI test linking `ride-radar: Key on the map`: the key sits inside `radar.map`, below the layer chips, and the Storm paths chip still toggles.
+- [x] 10.2 Run `make spec-coverage CHANGE=ride-radar`. It must pass.

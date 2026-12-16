@@ -79,7 +79,9 @@
 - Each service turns its listing into frame times, newest first.
 - IEM's frames are derived from `meta.valid` at 5-minute steps back 60 minutes. Its mosaics are always available at minutes divisible by 5.
 - MRMS times are de-duplicated: times within 2 minutes count as one, keeping the latest.
-- Stop k (0…12) is `newest − 5k min`. It shows the newest frame at or before that time, with a 60-second tolerance.
+- The rider's time step (15, 30 or 60 minutes, `RadarSettings.Step`) sets the stops. Stop k (0…60/step) is `newest − (60 − k × step) min`, so 15 minutes gives 5 stops, 30 gives 3 and an hour gives 2. Each shows the newest frame at or before that time, with a 60-second tolerance.
+- Why 15 minutes by default (TestFlight, 16 Dec): it's the closest choice to the old 13 stops every 5 minutes, with the same tick marks (−60m, −45, −30, −15, Latest), and a loop loads 5 frames instead of 13.
+- `LiveRadarPresenter.latestIndex(step)` names the newest stop. Forecast stops after it (a later change) can extend the same timeline without moving the past stops.
 - A listing is fetched when Radar appears and then at most every 5 minutes. It doesn't count as a tile, but it does go through the same rest and offline handling.
 - A frame whose time can't be parsed makes the service fail.
 
@@ -100,7 +102,7 @@
 - The map draws storm paths and cell targets only for cells within the radius, the same ones Near you lists. Probed against live IEM data on 2026-12-06, during widespread rain over New York.
 - A track slower than 5 km/h is **stationary**: it gets no path, and Near you says "Not moving".
 - **Paths** start at the newest centroid and run 30 minutes along the velocity. The cone widens ±15° plus 2 km, with a mark at 15 minutes.
-- With storm paths on, frames back 30 minutes (7 stops) are fetched for the analysis set. A played loop adds the rest, so tracks use up to an hour.
+- With storm paths on, frames back 30 minutes (7 frames 5 minutes apart, `RainListing.pathFrames`) are fetched for the analysis set, whatever the time step. A played loop adds its own stops, so tracks can use up to an hour.
 - Selection follows a cell by its track identity. A cell that isn't in the frame on screen shows no ring.
 - *Alternative considered:* NWS storm-track products. Rejected, because none is free, keyless and in a map-tile format.
 
@@ -145,7 +147,10 @@
 - Selecting, switching views or leaving stops playback.
 
 ### Preferences
-- The view and each view's layers are stored in `UserDefaults.standard` (`radar.view`, `radar.layers.glance`, `radar.layers.live`), per device.
+- The default view and the time step are `Preferences.radar` (`RadarSettings`), set in Settings' Live radar section. They're saved with the rider's preferences but not in the shared iCloud record, so they stay on the device, as the view always has. A missing or unknown value decodes to its default.
+- Radar opens on the default view each time the app starts. The view on screen isn't stored: the old `radar.view` key is removed at launch. Changing the default in Settings switches the Radar to it.
+- Why Live radar by default (TestFlight, 16 Dec): riders open Radar to see the rain. Quick glance is one tap away, or the default for those who choose it.
+- Each view's layers are stored in `UserDefaults` (`radar.layers.glance`, `radar.layers.live`), per device.
 - Defaults:
   - Quick glance: storm paths off.
   - Live radar: storm paths on, ride areas off.
@@ -174,7 +179,7 @@
 - Rain tiles at the default 25 mi (40 km) radius: zoom 8 needs 4–9 tiles per frame.
   - Opening Live radar with storm paths on: 7 frames, about 30–60 tiles.
   - The newest frame only: 4–9 tiles.
-  - A full loop: 13 frames, about 50–120 tiles. Replaying costs nothing.
+  - A full loop: 5 frames every 15 minutes (about 20–45 tiles), 3 every 30 minutes, 2 every hour. It was 13 frames before the step setting. Replaying costs nothing.
   - Each 5-minute check while open: 1 listing plus one new frame (4–9 tiles).
 - A rider who opens Live radar twice a day uses about 100–200 tiles, well inside 2,000.
 

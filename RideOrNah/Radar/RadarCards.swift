@@ -95,15 +95,44 @@ struct RadarNoDataCard: View {
     }
 }
 
-/// Quick glance's key: the verdict areas and the hour strip's marks.
-struct GlanceKeyCard: View {
+/// The verdict key, on the map under its layer chips whenever it shows ride areas: what Ride,
+/// Maybe, Nah and Can't tell look like. Part of the map, so it never moves the map or its panel.
+struct VerdictKey: View {
+    static let verdicts: [Verdict] = [.ride, .maybe, .nah, .unknown]
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(Self.verdicts, id: \.self) { verdict in
+                HStack(spacing: 5) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Theme.areaFill(verdict))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 2).stroke(
+                                Theme.areaEdge(verdict), style: Theme.areaEdgeStyle(verdict))
+                        )
+                        .frame(width: 11, height: 11)
+                    Text(VerdictPill.spoken(verdict))
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Theme.ink)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 30)
+        .adaptiveSurface(in: .capsule)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Key: \(Self.verdicts.map(VerdictPill.spoken).joined(separator: ", "))")
+        .accessibilityIdentifier("radar.key")
+    }
+}
+
+/// Quick glance's timeline key, under the map: the hour strip's marks.
+struct HourKeyCard: View {
     var body: some View {
         Card {
-            SectionLabel(text: "Key")
-            ViewThatFits {
-                HStack(spacing: 14) { verdicts }
-                VStack(alignment: .leading, spacing: 6) { verdicts }
-            }
+            SectionLabel(text: "Timeline key")
             ViewThatFits {
                 HStack(spacing: 14) { HourScrubber.legendItems }
                 VStack(alignment: .leading, spacing: 6) { HourScrubber.legendItems }
@@ -112,22 +141,7 @@ struct GlanceKeyCard: View {
         .font(.caption)
         .foregroundStyle(Theme.inkSecondary)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("radar.key")
-    }
-
-    @ViewBuilder var verdicts: some View {
-        ForEach([Verdict.ride, .maybe, .nah, .unknown], id: \.self) { verdict in
-            HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(Theme.areaFill(verdict))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 2).stroke(
-                            Theme.areaEdge(verdict), style: Theme.areaEdgeStyle(verdict))
-                    )
-                    .frame(width: 12, height: 12)
-                Text(VerdictPill.spoken(verdict))
-            }
-        }
+        .accessibilityIdentifier("radar.hourKey")
     }
 }
 

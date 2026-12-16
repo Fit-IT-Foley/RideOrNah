@@ -53,7 +53,7 @@ struct RainScene {
             covering: Self.denver, radius: LiveRadarPresenter.reach(radius) * 1.1,
             zoom: WebMercator.zoom(forRadius: radius.metres))
         var frames: [(time: Date, cells: [StormCell])] = []
-        for stop in listing.stops.suffix(loaded) {
+        for stop in listing.stops(every: RainListing.frameInterval).suffix(loaded) {
             guard let frame = stop.frame else { continue }
             let load = await loader.tiles(tiles, frame: frame, service: listing.service)
             let mosaic = RainMosaic(tiles: Array(load.tiles.values))
@@ -130,22 +130,58 @@ struct LiveRadarTests {
     func movingBackHalfAnHour() async {
         var scene = RainScene()
         scene.loaded = 13
-        let content = await scene.content { $0.stopIndex = 6 }
-        let stop = content.stops[6]
+        let content = await scene.content { $0.stopIndex = 2 }
+        let stop = content.stops[2]
         #expect(stop.tick == "−30")
         #expect(stop.frame == RainScene.at(7, 45))
         #expect(stop.timeLabel == "7:45 AM")
         #expect(stop.note == "Observed 35 min ago")
         #expect(stop.spoken == "7:45 AM, 35 minutes ago")
         #expect(content.frame == RainScene.at(7, 45))
-        #expect(content.stops[0].tick == "−60m" && content.stops[12].tick == "Latest")
+        #expect(content.stops[0].tick == "−60m" && content.stops[4].tick == "Latest")
+    }
+
+    @Test func fifteenMinuteStepsAreTheDefault() async {
+        let content = await RainScene().content()
+        #expect(content.stops.map(\.tick) == ["−60m", "−45", "−30", "−15", "Latest"])
+        #expect(
+            content.stops.map(\.frame) == [
+                RainScene.at(7, 15), RainScene.at(7, 30), RainScene.at(7, 45), RainScene.at(8, 0), RainScene.at(8, 15),
+            ])
+        #expect(LiveRadarPresenter.latestIndex(.minutes15) == 4)
+    }
+
+    // Scenario: live-rain: Half-hour radar steps
+    @Test("Half-hour radar steps")
+    func halfHourRadarSteps() async {
+        let content = await RainScene().content { $0.step = .minutes30 }
+        #expect(content.stops.map(\.tick) == ["−60m", "−30", "Latest"])
+        #expect(content.stops.map(\.frame) == [RainScene.at(7, 15), RainScene.at(7, 45), RainScene.at(8, 15)])
+        #expect(content.frame == RainScene.at(8, 15))
+    }
+
+    // Scenario: live-rain: Hourly radar steps
+    @Test("Hourly radar steps, on the timeline")
+    func hourlyRadarStepsOnTheTimeline() async {
+        let content = await RainScene().content { $0.step = .hour }
+        #expect(content.stops.map(\.tick) == ["−60m", "Latest"])
+        #expect(content.stops.map(\.frame) == [RainScene.at(7, 15), RainScene.at(8, 15)])
+        #expect(content.stops[1].spoken == "8:15 AM, 5 minutes ago, latest")
+    }
+
+    @Test func stepsWithoutRadarKeepTheirTicks() async {
+        var scene = RainScene()
+        scene.scenario = .offline
+        let content = await scene.content { $0.step = .minutes30 }
+        #expect(content.stops.map(\.tick) == ["−60m", "−30", "Latest"])
+        #expect(content.stops.allSatisfy { $0.frame == nil })
     }
 
     @Test func aStopNotYetLoadedDrawsNothing() async {
         let content = await RainScene().content { $0.stopIndex = 0 }
         #expect(content.frame == nil)
         #expect(content.stops[0].band == nil)
-        #expect(content.stops[12].band == 6)
+        #expect(content.stops[4].band == 6)
     }
 
     // Scenario: live-rain: Old rain frame
@@ -156,7 +192,7 @@ struct LiveRadarTests {
         let content = await scene.content()
         #expect(content.status == "45 min old. Rain may have moved.")
         #expect(content.frame == RainScene.at(7, 35))
-        #expect(content.stops[12].note == "Observed 45 min ago · latest")
+        #expect(content.stops[4].note == "Observed 45 min ago · latest")
     }
 
     // Scenario: live-rain: Rain offline with a recent frame
@@ -270,8 +306,8 @@ struct LiveRadarTests {
     @Test("Live radar timeline read aloud")
     func liveRadarTimelineReadAloud() async {
         let content = await RainScene().content()
-        #expect(content.stops[12].spoken == "8:15 AM, 5 minutes ago, latest")
-        #expect(content.stops[12].note == "Observed 5 min ago · latest")
+        #expect(content.stops[4].spoken == "8:15 AM, 5 minutes ago, latest")
+        #expect(content.stops[4].note == "Observed 5 min ago · latest")
     }
 
     // Scenario: live-rain: Storm cell read aloud

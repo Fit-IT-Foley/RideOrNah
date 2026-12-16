@@ -84,7 +84,7 @@
   - place names through Apple Maps reverse geocoding, with a fixture namer for debug
 
   Wire it in `RideOrNahApp` and `RootView`, with the debug `-rainSource fixture -rainScenario` arguments. Verify with app-hosted tests using the fixture fetcher, linking:
-  - `live-rain: Radar opens on Quick glance`, `live-rain: Last view remembered`, `live-rain: Layers kept per view` and `live-rain: Live radar while locked`
+  - `live-rain: Radar opens on Live radar`, `live-rain: Switching views keeps the default` (both renamed in 10.1), `live-rain: Layers kept per view` and `live-rain: Live radar while locked`
   - `live-rain: Switching views stops playback`, `live-rain: Storm paths off`, `live-rain: Storm paths in Quick glance` and `live-rain: Selecting a storm in Near you`
   - `live-rain: Leaving the Radar tab`, `live-rain: App in the background with Live radar open`, `live-rain: Watching for newer frames`, `live-rain: Background refresh without rain` and `live-rain: Back to Radar within a frame`
   - `live-rain: Credit follows the rain service`, `live-rain: No rain, no rain credit`, `live-rain: Rain over a Ride area` and `live-rain: Areas work with every rain service down`
@@ -117,11 +117,18 @@
 
 - [x] 9.1 Keep the radar up through brief service trouble (feedback: "the radar should never not load"). Retry a request once when it times out, can't connect or gets a server error. Rest a failed service for 2 minutes (15, or its retry time, only on a 429). Move to the next service as soon as tiles fail, and check again within 2½ minutes while every service fails. Add `iemTilesDown`, `tilesFail` and `blip` to `RainFixture`. Verify with LiveRain tests linking `live-rain: First rain service back`, `live-rain: Failed rain service rests`, `live-rain: One slow answer isn't a failure`, `live-rain: Rain service limiting the app` and `live-rain: Every rain service failing`, and RainController tests linking `live-rain: Rain tiles failing` and `live-rain: Every rain service failing`.
 
-## 10. Integration
+## 10. TestFlight feedback, 2026-12-16
 
-- [x] 10.1 Simulator check with live services (no fixture), done 2026-12-06:
+- [x] 10.1 Open Radar on Live radar by default, and on the rider's chosen default each time the app starts. Add `RadarSettings` (default view, time step) to `Preferences`, decoded with defaults so older saves load, and kept on this device. `RainController` opens on it and stops remembering the last view used (`radar.view` is removed). `-radarView` still picks the opening view for one launch. Verify with RainController tests linking `live-rain: Radar opens on Live radar`, `live-rain: Switching views keeps the default` and `live-rain: Quick glance as the default view`, and a RiderSettings test linking `live-rain: Radar choices from an older version`.
+- [x] 10.2 Add the Live radar section to Settings, with Radar default view (Live radar, Quick glance) and Time steps (15 min, 30 min, 1 hour). A change reaches `RainController` at once: a new default shows that view, a new step stops playback and goes to the newest stop. Verify with a UI test linking `live-rain: Radar choices in Settings` that picks Quick glance and 1 hour and sees both on Radar.
+- [x] 10.3 Step Live radar's timeline at the chosen interval: `RainListing.stops(every:)` gives the past hour's stops, `LiveRadarPresenter` marks them (−60m … Latest), and Play and `loadLoop` use only those stops. Storm paths keep their own 30 minutes of 5-minute frames (`pathFrames`). 15 min is the default, the closest to the old 5-minute stops and with the same tick marks. Keep the latest stop's index in `LiveRadarPresenter.latestIndex`, so forecast stops can follow it later. Verify with a LiveRain test linking `live-rain: Playing the last hour`, Presentation tests linking `live-rain: Half-hour radar steps` and `live-rain: Hourly radar steps`, and a RainController test linking `live-rain: Hourly radar steps` that counts the frames a loop requests at each step: 5, 3 and 2, never more than before.
+- [x] 10.4 Show the verdict key on the map in Live radar while ride areas are on (see `ride-radar` task 10.1). Verify with a UI test linking `live-rain: Verdict key in Live radar`.
+
+## 11. Integration
+
+- [x] 11.1 Simulator check with live services (no fixture), done 2026-12-06:
   - Live radar at the stubbed New York location showed live IEM rain with its credit during widespread rain. That run led to the stricter cell and track rules in design.md.
   - A live loader probe (not committed) decoded fresh frames from GeoMet at Toronto, MRMS at Anchorage and IEM at Denver.
   - The fixture screenshots were compared with the design board.
-- [ ] 10.2 Run `make test-kit`, `make build`, `make test` and `openspec validate --all --strict`. All must pass.
-- [ ] 10.3 Run `make spec-coverage CHANGE=live-rain-layer`. It must pass.
+- [ ] 11.2 Run `make test-kit`, `make build`, `make test` and `openspec validate --all --strict`. All must pass.
+- [ ] 11.3 Run `make spec-coverage CHANGE=live-rain-layer`. It must pass.

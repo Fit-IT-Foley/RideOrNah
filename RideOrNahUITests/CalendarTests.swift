@@ -101,6 +101,13 @@ final class CalendarTests: XCTestCase {
     @MainActor
     func testTheSystemEditorOpensWithoutAPermissionPrompt() throws {
         let app = try launch(calendar: nil, access: "denied")
+        // Checked first: the tab bar isn't hittable for a while after the system editor closes.
+        app.tabBars.buttons["Alerts"].tap()
+        let note = app.staticTexts["alerts.calendarOff"]
+        for _ in 0..<4 where !note.exists { app.swipeUp() }
+        XCTAssertTrue(note.waitForExistence(timeout: 15))
+        XCTAssertTrue(note.label.contains("Calendar access is off"))
+        app.tabBars.buttons["Week"].tap()
         let add = app.buttons.matching(identifier: "suggestion.add").firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 15))
         add.tap()
@@ -112,10 +119,5 @@ final class CalendarTests: XCTestCase {
         XCTAssertEqual(app.alerts.count, 0)
         cancel.tap()
         XCTAssertTrue(add.waitForExistence(timeout: 15))
-        app.tabBars.buttons["Alerts"].tap()
-        let note = app.staticTexts["alerts.calendarOff"]
-        for _ in 0..<4 where !note.exists { app.swipeUp() }
-        XCTAssertTrue(note.waitForExistence(timeout: 15))
-        XCTAssertTrue(note.label.contains("Calendar access is off"))
     }
 }

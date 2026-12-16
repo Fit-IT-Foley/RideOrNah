@@ -34,3 +34,8 @@ Every test that proves a scenario links to it with `// Scenario: <capability>: <
 ## 5. Integration
 
 - [x] 5.1 Verify `make spec-coverage CHANGE=rider-preferences` passes, and that `make test` and `make test-release` pass on both simulators.
+
+## 6. TestFlight feedback, 2026-12-16
+
+- [x] 6.1 Drop the today-only radius: remove `TodayRadius`, `setTodayRadius` and `clearExpiredOverrides`, add `Preferences.radius` and `setRadius`, and keep old saves loading. Verify with tests linking "Changing the radius in Settings" and "Radius saved by an earlier version". The "Long ride today" and "Midnight reset" scenarios and their tests are removed. See the `settings-owns-pickers` change.
+- [x] 6.2 Choose the evaluation location in Settings' Riding section, since Today no longer has a location picker. Verify with `make build` and the `settings-owns-pickers` UI tests.

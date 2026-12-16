@@ -70,7 +70,8 @@ struct ForecastControllerTests {
         let (controller, model) = Self.controller(clock: clock)
         await controller.refresh(.foreground)
         #expect(controller.today?.word == "RIDE")
-        model.update { $0.setTodayRadius(.local, now: clock.now, calendar: .current) }
+        // Settings' radius picker sets the active profile's radius.
+        model.update { $0.setRadius(.local) }
         await controller.refresh(.foreground)
         #expect(controller.snapshot?.samples.count == 1)
         #expect(controller.today?.word == "RIDE")
@@ -82,12 +83,10 @@ struct ForecastControllerTests {
     func midnightWithTheAppOpen() async {
         let clock = MovableClock(Self.monday(23, 59))
         let (controller, model) = Self.controller(clock: clock)
-        model.update { $0.setTodayRadius(.km160, now: clock.now, calendar: .current) }
         await controller.refresh(.foreground)
         clock.set(Self.monday(23, 59).addingTimeInterval(120))
         controller.handleDayChange()
-        #expect(model.preferences?.todayRadius == nil)
-        #expect(model.preferences?.radius(on: clock.now, calendar: .current) == .km40)
+        #expect(model.preferences?.radius == .km40)
         #expect(Calendar.current.isDate(controller.outlook?.first?.day ?? .distantPast, inSameDayAs: clock.now))
     }
 
@@ -130,14 +129,14 @@ struct ForecastControllerTests {
         #expect(controller.radar?.hours.first?.start == Self.monday(9))
     }
 
-    // Scenario: ride-radar: Profile switched on Today
-    @Test("Profile switched on Today")
-    func profileSwitchedOnToday() async {
+    // Scenario: ride-radar: Profile switched in Settings
+    @Test("Profile switched in Settings")
+    func profileSwitchedInSettings() async {
         let clock = MovableClock(Self.monday(8, 20))
         let (controller, model) = Self.controller(clock: clock, scenario: .gusty)
         await controller.refresh(.foreground)
         #expect(controller.radar?.hours.first?.areas.allSatisfy { $0.verdict == .nah } == true)
-        // Today's profile chip switches to a profile that ignores wind; RootView re-evaluates.
+        // Settings switches to a profile that ignores wind; RootView re-evaluates.
         model.update { preferences in
             var calm = preferences.addProfile(named: "Calm")
             calm.limits.wind = .off

@@ -46,12 +46,12 @@ Everything uses Dynamic Type text styles scaled from these sizes, so the largest
 
 - **Wordmark:** "RIDE *or* NAH", condensed caps with an italic serif "or" in accent.
 - **App icon:** option E on the canvas's "App icon — wordmark with gauge" board: the stacked wordmark inside tachometer ticks, orange on the Ride side, blue on the Nah side, with a white needle on Ride. `make app-icon` redraws it from `scripts/render-app-icon.swift` into both apps' asset catalogs.
-- **Chips:** profile, location and radius, as 36 pt capsules on dark glass with a chevron. Glass is Liquid Glass through `adaptiveSurface`.
+- **Riding line:** profile, location and radius on Today and Radar, as icon labels in secondary ink with no action. They change only in Settings (TestFlight feedback, 16 Dec).
 - **Verdict pill:** see above, 26 pt tall.
 - **Severity tag:** "HARD" is filled `nah`, "SOFT" is a white outline.
 - **Card:** a 26 pt radius `card`, holding a section label (condensed caps, tracked).
 - **Primary button:** an accent capsule, 44 pt or taller, black text. Secondary is an outline capsule.
-- **Tab bar:** Today, Week, Radar, Alerts, with stroke icons. Radar uses the `scope` SF Symbol, the closest to the canvas's ring-and-sweep icon; the radius chip shares it, since both are about the ride radius.
+- **Tab bar:** Today, Week, Radar, Alerts, with stroke icons. Radar uses the `scope` SF Symbol, the closest to the canvas's ring-and-sweep icon; the riding line's radius shares it, since both are about the ride radius.
 - **Attribution footer:** the Apple Weather mark plus "Weather data sources", on every weather screen.
 
 ## Radar
@@ -67,7 +67,7 @@ The Radar boards draw the ride radius on a dark Apple Maps map, split into one a
 
 The board "Radar — Quick glance, Live radar, Velocity" (5 Dec) adds a view switch over the map. Velocity is a separate change and isn't built yet.
 
-- **View switch:** a segmented control, Quick glance | Live radar, under the place chips. Radar opens on the view last used.
+- **View switch:** a segmented control, Quick glance | Live radar, under the riding line. Radar opens on the view last used.
 - **Map:** full width and 600 pt tall, zooming with a pinch only so a one-finger swipe scrolls the screen. The areas, rain, ring and storm paths are drawn on a canvas over the muted Apple Maps base. "Roads" off lays a ground scrim at 62% over the base map.
 - **Layer chips:** glass capsules along the map's top with a check box: Storm paths and Roads in Quick glance, plus Ride areas in Live radar. Each view keeps its own. The amber `Theme.stale` chip under them says when the radar is old or paused.
 - **Time panel:** a glass panel inside the map's bottom edge, with Play/Pause (44 pt), the big time, a note and a summary, then the view's strip. Quick glance uses the hour strip without its legend, which moves to the key card. Live radar uses `FrameScrubber`: 13 stops from −60m to Latest, each bar in the color of that frame's strongest rain.

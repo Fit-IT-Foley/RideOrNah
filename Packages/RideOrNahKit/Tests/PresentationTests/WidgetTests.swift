@@ -168,7 +168,7 @@ struct WidgetLoaderTests {
         let store = ForecastStore(
             provider: setup.provider, cache: setup.cache, budget: nil, calendar: Scene.calendar, clock: { now })
         let snapshot = await store.snapshot(
-            center: home, radius: preferences.radius(on: now, calendar: Scene.calendar).metres, purpose: .foreground)
+            center: home, radius: preferences.radius.metres, purpose: .foreground)
         return snapshot.evaluationInput(profile: preferences.activeProfile.snapshot, now: now, calendar: Scene.calendar)
             .map(VerdictEngine.outlook)
     }
@@ -187,7 +187,7 @@ struct WidgetLoaderTests {
     func widgetDuringARest() async {
         let setup = Self.setUp(scenario: .clearDay)
         let threeHoursAgo = Self.now.addingTimeInterval(-3 * 3600)
-        let radius = setup.store.load()!.radius(on: Self.now, calendar: Scene.calendar).metres
+        let radius = setup.store.load()!.radius.metres
         _ = await ForecastStore(
             provider: setup.provider, cache: setup.cache, budget: nil, calendar: Scene.calendar,
             clock: { threeHoursAgo }

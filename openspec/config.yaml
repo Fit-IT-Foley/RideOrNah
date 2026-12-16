@@ -25,13 +25,18 @@ context: |
     WeatherKit, as saved places synced through the rider's own iCloud, as search text sent
     to Apple Maps when the rider looks up a place, and as the map area of the radar tiles
     the Radar requests.
+  - Calendar: the app may ask for write-only calendar access, once, when the rider first
+    saves a ride suggestion or picks a calendar, never at launch (owner decision, 2026-12-15,
+    reversing the earlier no-permission rule). It only adds new events. It never asks for
+    full access and never reads, changes or deletes calendar events. The picked calendar's
+    identifier stays on the device. Calendar data is not collected.
   - Running costs may only grow with paying users. WeatherKit requests are cached and
     budgeted (see the weather-data capability). Any feature that adds weather requests
     must say how many.
 
   Tech stack: Swift 6 language mode with complete strict concurrency, SwiftUI,
   Observation, Swift Testing (XCTest only for UI tests). Apple frameworks: WeatherKit,
-  CoreLocation, MapKit, UserNotifications, BackgroundTasks, EventKitUI, StoreKit 2, WidgetKit,
+  CoreLocation, MapKit, UserNotifications, BackgroundTasks, EventKit (write-only access), EventKitUI, StoreKit 2, WidgetKit,
   WatchConnectivity, iCloud key-value storage. No third-party runtime packages unless a
   change's design justifies one. XcodeGen generates the Xcode project from project.yml.
   CI: GitHub Actions runs the Makefile targets on GitHub-hosted macOS runners.

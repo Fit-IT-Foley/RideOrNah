@@ -52,13 +52,13 @@ struct SuggestionCard: View {
     }
 }
 
-/// Add to Calendar, or Added once saved.
+/// Add to Calendar, or Added once saved. Saves straight in when calendar access allows it.
 struct AddButton: View {
     @Environment(RideCalendar.self) private var calendar
     let suggestion: RideSuggestion
 
     var body: some View {
-        Button(suggestion.isAdded ? "Added" : "Add to Calendar") { calendar.add(suggestion.range) }
+        Button(suggestion.isAdded ? "Added" : "Add to Calendar") { Task { await calendar.add(suggestion.range) } }
             .font(.footnote.weight(.semibold))
             .lineLimit(1)
             .fixedSize()

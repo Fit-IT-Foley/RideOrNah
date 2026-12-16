@@ -56,6 +56,12 @@ Only list a scenario here when neither a Mac nor a simulator can check it: App S
 
 Checks that back a requirement without being a scenario of their own. `make spec-coverage` doesn't read these.
 
+### Calendar saves on a device
+
+- **When:** before the first App Store submission with `calendar-save-straight-in`, and after any iOS major release.
+- **How:** on a real iPhone with a fresh install, turn on Ride suggestions in Alerts and tap Add to Calendar in Week. Confirm iOS asks once with the add-only prompt (not "full access") and shows our purpose string. Allow it, and confirm the ride lands in the default calendar with title, times, place and notes, and no editor appears. Then tap "Save rides to", pick another calendar in the system chooser, confirm Alerts shows its name (or "Picked calendar" if iOS hides names from add-only apps), add another ride and confirm it lands in the picked calendar, including after relaunching the app. Delete the picked calendar and confirm the next ride goes to the default calendar. Finally, turn Calendars off for the app in Settings, and confirm Add to Calendar opens the editor and Alerts says access is off.
+- **Why not a test:** the simulator tests stub EventKit so they never depend on the permission dialog, and only a device shows what iOS hands a write-only app from the calendar chooser.
+
 ### Watch delivery between paired devices
 
 - **When:** before each App Store submission, and after changing `WatchSender` or `WatchReceiver`.

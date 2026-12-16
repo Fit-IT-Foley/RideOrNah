@@ -21,10 +21,14 @@ struct AppearanceTests {
             budget: nil)
         let light = try backgroundBrightness(
             of: TodayView(tab: .constant(.today)).environment(model).environment(forecast)
-                .environment(RideCalendar(app: model, forecast: forecast)), in: .light)
+                .environment(
+                    RideCalendar(app: model, forecast: forecast, store: StubCalendarStore(permission: .notAsked))),
+            in: .light)
         let dark = try backgroundBrightness(
             of: TodayView(tab: .constant(.today)).environment(model).environment(forecast)
-                .environment(RideCalendar(app: model, forecast: forecast)), in: .dark)
+                .environment(
+                    RideCalendar(app: model, forecast: forecast, store: StubCalendarStore(permission: .notAsked))),
+            in: .dark)
 
         #expect(light < 0.3, "the light system setting changed the background")
         #expect(dark < 0.3, "the dark background wasn't dark")

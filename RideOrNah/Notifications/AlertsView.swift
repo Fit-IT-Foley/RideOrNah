@@ -8,6 +8,11 @@ struct AlertsView: View {
     @Environment(AppModel.self) private var model
     @Environment(NotificationCoordinator.self) private var notifications
     @Environment(ForecastController.self) private var forecast
+    @Environment(RideCalendar.self) private var calendar
+
+    /// What to tell the rider when calendar access is off.
+    static let calendarAccessOffNote =
+        "Calendar access is off for Ride or Nah, so Add to Calendar opens the calendar editor instead. To save rides in one tap, turn on Calendars in Settings › Apps › Ride or Nah."
 
     /// What to tell the rider when notifications are off in iOS Settings.
     static func permissionNote(for authorization: NotificationAuthorization) -> String? {
@@ -39,6 +44,12 @@ struct AlertsView: View {
         .background(Theme.ground)
         .accessibilityIdentifier("alerts.screen")
         .task { await notifications.refreshAuthorization() }
+        .onAppear { calendar.refreshPermission() }
+        .sheet(isPresented: chooserBinding) { CalendarPicker() }
+    }
+
+    var chooserBinding: Binding<Bool> {
+        Binding(get: { calendar.showsChooser }, set: { calendar.showsChooser = $0 })
     }
 
     @ViewBuilder func settings(_ preferences: Preferences) -> some View {
@@ -101,13 +112,44 @@ struct AlertsView: View {
             Toggle(isOn: suggestionsBinding(preferences.rideSuggestions)) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Suggest clear stretches").font(.headline).foregroundStyle(Theme.ink)
-                    Text("Adds them to the outlook, with Add to Calendar. We never read your calendar.")
-                        .font(.subheadline).foregroundStyle(Theme.inkTertiary)
+                    Text(
+                        "Adds them to the outlook. Add to Calendar saves the ride straight in. We can only add rides, never see your calendar."
+                    )
+                    .font(.subheadline).foregroundStyle(Theme.inkTertiary)
                 }
             }
             .tint(Theme.accent)
             .accessibilityIdentifier("alerts.suggestions")
+            if preferences.rideSuggestions { calendarChoice }
         }
+    }
+
+    /// "Save rides to", and why Add to Calendar opens the editor while access is off.
+    @ViewBuilder var calendarChoice: some View {
+        Button {
+            Task { await calendar.choose() }
+        } label: {
+            HStack(spacing: 12) {
+                Text("Save rides to").foregroundStyle(Theme.ink)
+                Spacer(minLength: 0)
+                Text(calendarName).foregroundStyle(Theme.inkSecondary)
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Theme.inkQuiet)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("alerts.calendar")
+        if calendar.permission == .denied {
+            Text(Self.calendarAccessOffNote).font(.subheadline).foregroundStyle(Theme.reasonWarm)
+                .accessibilityIdentifier("alerts.calendarOff")
+        }
+    }
+
+    var calendarName: String {
+        guard let pick = calendar.pick else { return "Default calendar" }
+        return pick.title.isEmpty ? "Picked calendar" : pick.title
     }
 
     func suggestionsBinding(_ isOn: Bool) -> Binding<Bool> {

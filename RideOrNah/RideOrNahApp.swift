@@ -1,3 +1,4 @@
+import RiderSettings
 import SharedContainer
 import SwiftUI
 import UserNotifications
@@ -23,7 +24,8 @@ struct RideOrNahApp: App {
         let calendar = RideCalendar(app: model, forecast: forecast)
         let group = Bundle.main.object(forInfoDictionaryKey: SharedContainer.infoPlistKey) as? String
         let rain = RainController.live(
-            defaults: group.flatMap(UserDefaults.init(suiteName:)) ?? .standard, forecast: forecast)
+            defaults: group.flatMap(UserDefaults.init(suiteName:)) ?? .standard, forecast: forecast,
+            settings: model.preferences?.radar ?? RadarSettings())
         router = NotificationRouter(app: model)
         router.addToCalendar = { calendar.add($0) }
         UNUserNotificationCenter.current().delegate = router

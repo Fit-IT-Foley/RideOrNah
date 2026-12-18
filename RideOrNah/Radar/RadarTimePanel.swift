@@ -55,7 +55,7 @@ struct RadarTimePanel<Strip: View>: View {
 }
 
 /// Live radar's strip: a bar per stop in the strength of that frame's strongest rain, a thumb on
-/// the stop shown, and ticks from −60m to Latest. VoiceOver gets a slider that says each frame's
+/// the stop shown, and ticks from −60m to Latest, as many stops as the rider's step gives. VoiceOver gets a slider that says each frame's
 /// time and age.
 struct FrameScrubber: View {
     let stops: [LiveRadarStop]
@@ -118,8 +118,8 @@ struct FrameScrubber: View {
         .sensoryFeedback(.selection, trigger: index)
         .accessibilityRepresentation {
             Slider(
-                value: Binding(get: { Double(index) }, set: { index = min(max(Int($0.rounded()), 0), 12) }),
-                in: 0...12, step: 1
+                value: Binding(get: { Double(index) }, set: { index = min(max(Int($0.rounded()), 0), last) }),
+                in: 0...Double(max(last, 1)), step: 1
             ) {
                 Text("Radar time, the last hour")
             }
@@ -129,9 +129,11 @@ struct FrameScrubber: View {
         .accessibilityIdentifier("radar.frame")
     }
 
-    func step(_ width: CGFloat) -> CGFloat { (width - 2 * inset) / 12 }
+    /// The newest stop's index.
+    var last: Int { max(stops.count - 1, 0) }
+    func step(_ width: CGFloat) -> CGFloat { (width - 2 * inset) / CGFloat(max(last, 1)) }
     func x(_ stop: Int, _ width: CGFloat) -> CGFloat { inset + CGFloat(stop) * step(width) }
     func nearest(_ location: CGFloat, _ width: CGFloat) -> Int {
-        min(max(Int(((location - inset) / step(width)).rounded()), 0), 12)
+        min(max(Int(((location - inset) / step(width)).rounded()), 0), last)
     }
 }

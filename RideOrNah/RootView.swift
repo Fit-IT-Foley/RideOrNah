@@ -1,4 +1,5 @@
 import Presentation
+import RiderSettings
 import SwiftUI
 
 enum AppTab: Hashable {
@@ -64,7 +65,10 @@ struct RootView: View {
                 if wasRunning, !isRunning, !access.access.isActive { access.showsPaywall = true }
             }
             .task(id: model.preferences?.activeProfileID) { await forecast.refresh(.foreground) }
-            .modifier(RainVisibility(rain: rain, tab: model.selectedTab, phase: scenePhase))
+            .modifier(
+                RainVisibility(
+                    rain: rain, tab: model.selectedTab, phase: scenePhase, settings: model.preferences?.radar)
+            )
             .onChange(of: scenePhase) { _, phase in
                 // Access first, so a launch refresh skipped while the subscription was unknown
                 // runs now. Within 30 minutes of a fetch it reuses the cache and asks for nothing.
@@ -96,16 +100,18 @@ struct RootView: View {
 }
 
 /// Tells the rain controller whether Radar is on screen and the app is in the foreground, so
-/// rain is fetched only then.
+/// rain is fetched only then, and passes on the rider's Radar choices from Settings.
 private struct RainVisibility: ViewModifier {
     let rain: RainController
     let tab: AppTab
     let phase: ScenePhase
+    let settings: RadarSettings?
 
     func body(content: Content) -> some View {
         content
             .onChange(of: tab, initial: true, showRadar)
             .onChange(of: phase, initial: true, activate)
+            .onChange(of: settings) { _, settings in if let settings { rain.apply(settings) } }
     }
 
     func showRadar(_: AppTab, _ tab: AppTab) { rain.setOnScreen(tab == .radar) }

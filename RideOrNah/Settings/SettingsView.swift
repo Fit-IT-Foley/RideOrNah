@@ -3,8 +3,9 @@ import RiderSettings
 import StoreKit
 import SwiftUI
 
-/// What Today and Radar use (profile, location, radius), notifications, profiles, saved places,
-/// units, iCloud sync and the subscription. Today and Radar only show the first three.
+/// What Today and Radar use (profile, location, radius), notifications, profiles, saved
+/// places, the Radar's choices, units, iCloud sync and the subscription. Today and Radar
+/// only show the first three.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(ForecastController.self) private var forecast
@@ -57,6 +58,24 @@ struct SettingsView: View {
                     Section("Places") {
                         NavigationLink("Saved places and background location") { LocationsView() }
                             .accessibilityIdentifier("settings.places")
+                    }
+                    Section {
+                        Picker("Radar default view", selection: deviceBinding(\.radar.defaultView)) {
+                            Text("Live radar").tag(RadarSettings.View.live)
+                            Text("Quick glance").tag(RadarSettings.View.glance)
+                        }
+                        .accessibilityIdentifier("settings.radarView")
+                        Picker("Time steps", selection: deviceBinding(\.radar.liveStep)) {
+                            Text("15 min").tag(RadarSettings.Step.minutes15)
+                            Text("30 min").tag(RadarSettings.Step.minutes30)
+                            Text("1 hour").tag(RadarSettings.Step.hour)
+                        }
+                        .accessibilityIdentifier("settings.radarStep")
+                    } header: {
+                        Text("Live radar")
+                    } footer: {
+                        Text(
+                            "Radar opens on the default view. Live radar steps through the last hour at this interval.")
                     }
                     Section {
                         Picker("Units", selection: binding(\.unitPreference)) {
@@ -149,6 +168,13 @@ struct SettingsView: View {
             [plan == .annual ? "Annual" : "Monthly", inTrial ? "free trial" : nil, renews ? nil : "not renewing"]
                 .compactMap { $0 }.joined(separator: ", ")
         }
+    }
+
+    /// A choice kept on this device only, so it doesn't count as a change to sync.
+    func deviceBinding<Value>(_ keyPath: WritableKeyPath<Preferences, Value>) -> Binding<Value> {
+        Binding(
+            get: { model.preferences![keyPath: keyPath] },
+            set: { value in model.update { $0[keyPath: keyPath] = value } })
     }
 
     func binding<Value>(_ keyPath: WritableKeyPath<Preferences, Value>) -> Binding<Value> {

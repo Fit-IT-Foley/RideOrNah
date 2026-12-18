@@ -98,6 +98,7 @@
 ## 9. TestFlight feedback, 2026-12-16
 
 - [x] 9.1 Replace the profile, location and radius chips with the read-only line from `settings-owns-pickers`, so they change only in Settings. Rename the "Profile switched on Today" scenario and its test to "Profile switched in Settings". Verify with a UI test linking `ride-radar: No pickers on Radar` and the app test linking `ride-radar: Profile switched in Settings`.
+- [x] 9.2 Move the verdict key into the map (feedback: "put the ride maybe not and can't tell icons at the top embedded inside the map"). Draw it as a glass row under the layer chips whenever the map shows ride areas, with `radar.key` and a spoken label naming all four. Give the map the same top inset in both views, so the key coming and going never moves the map. Keep the hour strip's marks in a timeline key card after the map, as `radar.hourKey`. Verify with a UI test linking `ride-radar: Key on the map`: the key sits inside `radar.map`, below the layer chips, and the Storm paths chip still toggles.
 
 ## 10. Wrap-up
 

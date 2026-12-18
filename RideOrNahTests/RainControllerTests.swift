@@ -30,7 +30,8 @@ struct RainControllerTests {
 
     static func rig(
         _ scenario: RainFixture.Scenario = .storm, at time: Date = ForecastControllerTests.monday(8, 16),
-        weather: FixtureProvider.Scenario = .clearDay, defaults: UserDefaults? = nil
+        weather: FixtureProvider.Scenario = .clearDay, defaults: UserDefaults? = nil,
+        settings: RadarSettings = RadarSettings()
     ) async -> Rig {
         let clock = MovableClock(time)
         let (forecast, model) = ForecastControllerTests.controller(clock: clock, scenario: weather)
@@ -41,6 +42,7 @@ struct RainControllerTests {
         let budget = RainTileBudget(suiteName: "rain-controller-\(UUID().uuidString)")
         let rain = RainController(
             defaults: defaults, clock: clock.function, calendar: .current, units: { .imperial }, namer: NoPlaceNamer(),
+            settings: settings,
             makeLoader: { center in
                 let fixture = RainFixture(scenario: scenario, center: center, clock: clock.function)
                 box.fixtures.append(fixture)
@@ -61,16 +63,40 @@ struct RainControllerTests {
         await rig.rain.step()
     }
 
-    // Scenario: live-rain: Radar opens on Quick glance
-    @Test("Radar opens on Quick glance")
-    func radarOpensOnQuickGlance() async {
+    // Scenario: live-rain: Radar opens on Live radar
+    @Test("Radar opens on Live radar")
+    func radarOpensOnLiveRadar() async {
         let rig = await Self.rig()
+        #expect(rig.rain.mode == .live)
+        rig.rain.setOnScreen(true)
+        await rig.rain.step()
+        #expect(rig.rain.drawsRain)
+        #expect(rig.rain.stopIndex == rig.rain.latestStop)
+        #expect(rig.rain.drawnFrame == ForecastControllerTests.monday(8, 10))
+    }
+
+    // Scenario: live-rain: Quick glance as the default view
+    @Test("Quick glance as the default view")
+    func quickGlanceAsTheDefaultView() async {
+        let rig = await Self.rig(settings: RadarSettings(defaultView: .glance))
         rig.rain.setOnScreen(true)
         await rig.rain.step()
         #expect(rig.rain.mode == .glance)
         #expect(!rig.rain.drawsRain)
         #expect(!rig.rain.wantsRain)
         #expect(rig.box.requested.isEmpty)
+    }
+
+    @Test func choosingADefaultInSettingsShowsIt() async {
+        let rig = await Self.rig()
+        rig.rain.apply(RadarSettings(defaultView: .glance))
+        #expect(rig.rain.mode == .glance)
+        rig.rain.setMode(.live)
+        // The same choice again leaves the view on screen alone.
+        rig.rain.apply(RadarSettings(defaultView: .glance))
+        #expect(rig.rain.mode == .live)
+        rig.rain.apply(RadarSettings(defaultView: .live))
+        #expect(rig.rain.mode == .live)
     }
 
     // Scenario: live-rain: Opening Live radar
@@ -85,13 +111,52 @@ struct RainControllerTests {
         #expect(rig.rain.drawsRain)
     }
 
-    // Scenario: live-rain: Last view remembered
-    @Test("Last view remembered")
-    func lastViewRemembered() async {
+    // Scenario: live-rain: Switching views keeps the default
+    @Test("Switching views keeps the default")
+    func switchingViewsKeepsTheDefault() async {
         let rig = await Self.rig()
-        rig.rain.setMode(.live)
+        rig.rain.setMode(.glance)
         let relaunched = await Self.rig(defaults: rig.defaults)
         #expect(relaunched.rain.mode == .live)
+        // The last view a build before Settings' choice stored is ignored, and cleared.
+        rig.defaults.set("glance", forKey: "radar.view")
+        let older = await Self.rig(defaults: rig.defaults)
+        #expect(older.rain.mode == .live)
+        #expect(rig.defaults.string(forKey: "radar.view") == nil)
+    }
+
+    // Scenario: live-rain: Hourly radar steps
+    @Test("Hourly radar steps, fewer frames for longer steps")
+    func hourlyRadarStepsLoadFewerFrames() async {
+        var frames: [RadarSettings.Step: Int] = [:]
+        for step in RadarSettings.Step.allCases {
+            let rig = await Self.rig(settings: RadarSettings(liveStep: step))
+            rig.rain.setLayers(RainController.Layers(areas: false, paths: false), for: .live)
+            await Self.openLive(rig)
+            rig.rain.togglePlay()
+            #expect(rig.rain.playback.isPlaying)
+            await rig.rain.loadLoop()
+            let stamps = Set(
+                rig.box.tileRequests.compactMap { $0.path().split(separator: "/").first { $0.hasPrefix("ridge::") } })
+            frames[step] = stamps.count
+            #expect(rig.rain.content?.stops.count == stamps.count)
+        }
+        #expect(frames == [.minutes15: 5, .minutes30: 3, .hour: 2])
+        // The old timeline loaded 13 frames for a loop.
+        #expect(frames.values.allSatisfy { $0 <= 13 })
+    }
+
+    @Test func changingTheStepGoesToTheNewestStop() async {
+        let rig = await Self.rig()
+        await Self.openLive(rig)
+        rig.rain.select(stop: 1)
+        rig.rain.togglePlay()
+        rig.rain.apply(RadarSettings(liveStep: .hour))
+        #expect(!rig.rain.playback.isPlaying)
+        #expect(rig.rain.latestStop == 1)
+        #expect(rig.rain.stopIndex == 1)
+        #expect(rig.rain.content?.stops.map(\.tick) == ["−60m", "Latest"])
+        #expect(rig.rain.mode == .live)
     }
 
     // Scenario: live-rain: Layers kept per view
@@ -134,13 +199,13 @@ struct RainControllerTests {
     func switchingViewsStopsPlayback() async {
         let rig = await Self.rig()
         await Self.openLive(rig)
-        rig.rain.select(stop: 4)
+        rig.rain.select(stop: 1)
         rig.rain.togglePlay()
         #expect(rig.rain.playback.isPlaying)
         rig.rain.setMode(.glance)
         #expect(!rig.rain.playback.isPlaying)
         rig.rain.setMode(.live)
-        #expect(rig.rain.stopIndex == 12)
+        #expect(rig.rain.stopIndex == rig.rain.latestStop)
     }
 
     // Scenario: live-rain: Storm paths off
@@ -165,6 +230,7 @@ struct RainControllerTests {
     func stormPathsInQuickGlance() async {
         let rig = await Self.rig()
         let before = rig.forecast.radar
+        rig.rain.setMode(.glance)
         var layers = rig.rain.layers(for: .glance)
         layers.paths = true
         rig.rain.setLayers(layers, for: .glance)
@@ -313,6 +379,7 @@ struct RainControllerTests {
     @Test("No rain, no rain credit")
     func noRainNoRainCredit() async {
         let rig = await Self.rig()
+        rig.rain.setMode(.glance)
         rig.rain.setOnScreen(true)
         await rig.rain.step()
         #expect(rig.rain.content?.credit == nil)

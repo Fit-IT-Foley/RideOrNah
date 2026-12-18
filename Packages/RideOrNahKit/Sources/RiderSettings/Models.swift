@@ -165,6 +165,9 @@ public struct Preferences: Sendable, Codable, Equatable {
     public var notifications: NotificationSettings
     /// Ride suggestions with Add to Calendar in the outlook. Off until the rider opts in.
     public var rideSuggestions: Bool
+    /// The Radar's default view and Live radar's time steps. Added after version 1, so older saves
+    /// load with the defaults. Stays on this device.
+    public var radar: RadarSettings
 
     public init(firstProfile: RiderProfile, now: Date = Date()) {
         schemaVersion = Self.schemaVersion
@@ -180,12 +183,13 @@ public struct Preferences: Sendable, Codable, Equatable {
         deletedProfiles = [:]
         notifications = NotificationSettings()
         rideSuggestions = false
+        radar = RadarSettings()
     }
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, profiles, activeProfileID, recentProfileIDs, savedLocations, evaluationLocation
         case backgroundSource, unitPreference, syncEnabled, sharedModifiedAt, deletedProfiles
-        case notifications, rideSuggestions
+        case notifications, rideSuggestions, radar
     }
 
     /// Fields added after version 1 are optional when reading, so preferences saved by any earlier
@@ -207,6 +211,43 @@ public struct Preferences: Sendable, Codable, Equatable {
         notifications =
             try container.decodeIfPresent(NotificationSettings.self, forKey: .notifications) ?? NotificationSettings()
         rideSuggestions = try container.decodeIfPresent(Bool.self, forKey: .rideSuggestions) ?? false
+        radar = (try? container.decodeIfPresent(RadarSettings.self, forKey: .radar)) ?? RadarSettings()
+    }
+}
+
+/// The Radar's choices in Settings: the view it opens on, and how far apart Live radar's stops
+/// over the last hour are.
+public struct RadarSettings: Sendable, Codable, Equatable {
+    public enum View: String, Sendable, Codable, CaseIterable {
+        case live, glance
+    }
+
+    /// The gap between Live radar's stops. Fewer stops load fewer frames.
+    public enum Step: Int, Sendable, Codable, CaseIterable {
+        case minutes15 = 15
+        case minutes30 = 30
+        case hour = 60
+
+        public var seconds: TimeInterval { Double(rawValue) * 60 }
+    }
+
+    public var defaultView: View
+    public var liveStep: Step
+
+    public init(defaultView: View = .live, liveStep: Step = .minutes15) {
+        self.defaultView = defaultView
+        self.liveStep = liveStep
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case defaultView, liveStep
+    }
+
+    /// A missing or unknown value falls back to its default, so a save from any version loads.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        defaultView = (try? container.decodeIfPresent(View.self, forKey: .defaultView)) ?? .live
+        liveStep = (try? container.decodeIfPresent(Step.self, forKey: .liveStep)) ?? .minutes15
     }
 }
 

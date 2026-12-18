@@ -74,6 +74,13 @@ Each area's verdict for an hour SHALL be its sample point's hourly verdict as `r
 - **WHEN** VoiceOver focuses the northwest area while 18:00 is selected and that area is Nah for rain
 - **THEN** VoiceOver reads the direction, the hour, "Nah" and rain
 
+### Requirement: Verdict key on the map
+Whenever the map shows ride areas, the map itself SHALL carry a key naming what Ride, Maybe, Nah and Can't tell look like, readable with VoiceOver. The key SHALL be part of the map, not a card after it, so it never moves the map or its timeline, and it SHALL leave the map's layer choices visible and usable.
+
+#### Scenario: Key on the map
+- **WHEN** the rider opens the Radar tab in Quick glance
+- **THEN** the key for Ride, Maybe, Nah and Can't tell is inside the map, and the map's layer choices are still visible and usable
+
 ### Requirement: Temperature on each area
 Each area SHALL show its sample point's forecast air temperature for the selected hour, in the rider's units and whole degrees, next to its verdict and in its spoken description. An area SHALL show no temperature when its forecast lacks one for that hour or is too old to judge that hour. Temperatures SHALL NOT change any verdict.
 

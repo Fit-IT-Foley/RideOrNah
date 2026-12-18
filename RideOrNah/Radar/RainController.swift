@@ -11,9 +11,8 @@ import WeatherData
 /// paths on.
 @Observable
 final class RainController {
-    enum Mode: String, CaseIterable {
-        case glance, live
-    }
+    /// The view on screen: the same two views the rider picks a default from in Settings.
+    typealias Mode = RadarSettings.View
 
     struct Layers: Codable, Equatable {
         var areas: Bool
@@ -39,8 +38,12 @@ final class RainController {
     private(set) var tracks: [StormTrack] = []
     private(set) var placeNames: [String: String] = [:]
     private(set) var budgetSpent = false
-    /// Live radar's stop, 0 (60 minutes back) to 12 (newest).
-    private(set) var stopIndex = 12
+    /// Live radar's stop, 0 (60 minutes back) to `latestStop` (newest).
+    private(set) var stopIndex: Int
+    /// How far apart Live radar's stops are, from Settings.
+    private(set) var step: RadarSettings.Step
+    /// The view Radar opens on, from Settings.
+    private(set) var defaultMode: Mode
     private(set) var playback = RadarPlayback()
     /// The storm cell picked on the map or in Near you, by track id.
     var selectedCell: String?
@@ -71,9 +74,11 @@ final class RainController {
     /// Set false by tests that step the controller themselves.
     var runsOnItsOwn = true
 
+    /// Opens on the rider's default view, or on `opening` when a debug launch asks for one.
     init(
         defaults: UserDefaults, clock: @escaping @Sendable () -> Date, calendar: Calendar,
-        units: @escaping () -> UnitSystem, namer: any PlaceNaming, makeLoader: @escaping (GeoCoordinate) -> RainLoader
+        units: @escaping () -> UnitSystem, namer: any PlaceNaming, settings: RadarSettings = RadarSettings(),
+        opening: Mode? = nil, makeLoader: @escaping (GeoCoordinate) -> RainLoader
     ) {
         self.defaults = defaults
         self.clock = clock
@@ -81,7 +86,12 @@ final class RainController {
         self.units = units
         self.namer = namer
         self.makeLoader = makeLoader
-        mode = Mode(rawValue: defaults.string(forKey: "radar.view") ?? "") ?? .glance
+        defaultMode = settings.defaultView
+        step = settings.liveStep
+        stopIndex = LiveRadarPresenter.latestIndex(settings.liveStep)
+        mode = opening ?? settings.defaultView
+        // The last view used was remembered here until the default moved to Settings.
+        defaults.removeObject(forKey: "radar.view")
         var layers = Self.defaultLayers
         for mode in Mode.allCases {
             if let data = defaults.data(forKey: "radar.layers.\(mode.rawValue)"),
@@ -95,7 +105,9 @@ final class RainController {
 
     /// The live controller, or in debug builds the rain fixture from `-rainSource fixture
     /// -rainScenario <name>`.
-    static func live(defaults: UserDefaults, forecast: ForecastController) -> RainController {
+    static func live(
+        defaults: UserDefaults, forecast: ForecastController, settings: RadarSettings = RadarSettings()
+    ) -> RainController {
         let calendar = forecast.calendar
         let clock = forecast.clock
         let units = { forecast.formatter.units }
@@ -103,8 +115,8 @@ final class RainController {
         let budget = RainTileBudget(suiteName: nil)
         #if DEBUG
             let arguments = UserDefaults.standard
-            // `-radarView live` opens Radar on Live radar, for screenshots.
-            if let view = arguments.string(forKey: "radarView") { defaults.set(view, forKey: "radar.view") }
+            // `-radarView glance` opens Radar on Quick glance this launch, whatever the default.
+            let opening = arguments.string(forKey: "radarView").flatMap(Mode.init(rawValue:))
             if arguments.string(forKey: "rainSource") == "fixture" {
                 let scenario =
                     arguments.string(forKey: "rainScenario").flatMap(RainFixture.Scenario.init(rawValue:)) ?? .storm
@@ -115,6 +127,7 @@ final class RainController {
                 if scenario == .budgetSpent { budget.spendAll(now: clock(), calendar: calendar) }
                 return RainController(
                     defaults: defaults, clock: clock, calendar: calendar, units: units, namer: NoPlaceNamer(),
+                    settings: settings, opening: opening,
                     makeLoader: { center in
                         let fixture = RainFixture(scenario: scenario, center: center, clock: clock)
                         return RainLoader(
@@ -123,11 +136,16 @@ final class RainController {
                     })
             }
         #endif
+        #if DEBUG
+            let openingView = opening
+        #else
+            let openingView: Mode? = nil
+        #endif
         let shared = RainLoader(
             fetcher: URLSessionRainFetcher(), cache: cache, budget: budget, calendar: calendar, clock: clock)
         return RainController(
             defaults: defaults, clock: clock, calendar: calendar, units: units, namer: MapPlaceNamer(),
-            makeLoader: { _ in shared })
+            settings: settings, opening: openingView, makeLoader: { _ in shared })
     }
 
     // MARK: Choices
@@ -147,14 +165,32 @@ final class RainController {
         return tracks.filter { place.coordinate.distance(to: $0.newest.centroid) <= reach }
     }
 
+    /// Switches the view on screen. The default view stays as Settings has it.
     func setMode(_ mode: Mode) {
         guard mode != self.mode else { return }
         stopPlayback()
         self.mode = mode
-        stopIndex = 12
-        defaults.set(mode.rawValue, forKey: "radar.view")
+        stopIndex = latestStop
         reconcile()
     }
+
+    /// The rider's Radar choices from Settings: a new default view is shown at once, and a new
+    /// step rebuilds the timeline on the newest frame.
+    func apply(_ settings: RadarSettings) {
+        if settings.liveStep != step {
+            stopPlayback()
+            step = settings.liveStep
+            stopIndex = latestStop
+            rebuild()
+        }
+        if settings.defaultView != defaultMode {
+            defaultMode = settings.defaultView
+            setMode(settings.defaultView)
+        }
+    }
+
+    /// The newest frame's stop on Live radar's timeline.
+    var latestStop: Int { LiveRadarPresenter.latestIndex(step) }
 
     func setLayers(_ layers: Layers, for mode: Mode) {
         self.layers[mode] = layers
@@ -225,7 +261,7 @@ final class RainController {
         images = [:]
         lastCheck = nil
         selectedCell = nil
-        stopIndex = 12
+        stopIndex = latestStop
         content = nil
     }
 
@@ -253,7 +289,7 @@ final class RainController {
             case .frames(let listing, _):
                 if listing != self.listing {
                     self.listing = listing
-                    if stopIndex == 12 || !playback.isPlaying { stopIndex = 12 }
+                    if stopIndex == latestStop || !playback.isPlaying { stopIndex = latestStop }
                 }
             case .notCovered:
                 listing = nil
@@ -265,8 +301,8 @@ final class RainController {
         guard let listing, let newest = listing.newest else { return }
         await load(frame: newest, display: true)
         if currentLayers.paths {
-            for stop in listing.stops.suffix(7).reversed() {
-                guard let frame = stop.frame, !Task.isCancelled, wantsRain else { break }
+            for frame in listing.pathFrames {
+                guard !Task.isCancelled, wantsRain else { break }
                 await load(frame: frame, display: false)
             }
         }
@@ -362,7 +398,7 @@ final class RainController {
         }
         let mosaics = tiles.mapValues { RainMosaic(tiles: Array($0.values)) }
         let input = LiveRadarInput(
-            check: check, listing: listing, stopIndex: 12, mosaics: mosaics, tracks: tracks, placeNames: placeNames,
+            check: check, listing: listing, step: step, mosaics: mosaics, tracks: tracks, placeNames: placeNames,
             budgetSpent: budgetSpent, location: place.coordinate, radius: radius, now: clock())
         content = LiveRadarPresenter(formatter: DisplayFormatter(units: units(), calendar: calendar)).content(input)
     }
@@ -383,7 +419,7 @@ final class RainController {
 
     func select(stop: Int) {
         stopPlayback()
-        stopIndex = min(max(stop, 0), 12)
+        stopIndex = min(max(stop, 0), latestStop)
         if runsOnItsOwn, let frame = shownFrame { Task { await self.load(frame: frame, display: true) } }
     }
 
@@ -393,22 +429,23 @@ final class RainController {
             return
         }
         guard content?.isPlayable == true else { return }
-        stopIndex = playback.play(from: stopIndex, count: 13)
+        let count = latestStop + 1
+        stopIndex = playback.play(from: stopIndex, count: count)
         guard runsOnItsOwn else { return }
         player = Task { [weak self] in
             await self?.loadLoop()
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.frameStep)
                 guard let self, !Task.isCancelled else { return }
-                self.stopIndex = self.playback.nextFrame(after: self.stopIndex, count: 13)
+                self.stopIndex = self.playback.nextFrame(after: self.stopIndex, count: count)
             }
         }
     }
 
-    /// Loads every stop's frame, newest first, for the loop.
+    /// Loads every stop's frame, newest first, for the loop: only the stops of the chosen step.
     func loadLoop() async {
         guard let listing else { return }
-        for stop in listing.stops.reversed() {
+        for stop in listing.stops(every: step.seconds).reversed() {
             guard let frame = stop.frame, !Task.isCancelled, wantsRain else { return }
             await load(frame: frame, display: true)
         }

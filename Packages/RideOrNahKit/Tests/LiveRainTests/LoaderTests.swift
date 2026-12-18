@@ -254,10 +254,9 @@ struct LoaderTests {
     func playingTheLastHour() async throws {
         let rig = Rig(now: Times.at(14, 20))
         let listing = try #require(await rig.loader.check(at: Places.denver).listing)
-        let stops = listing.stops
-        #expect(stops.count == 13)
-        #expect(stops.first?.time == Times.at(13, 15))
-        #expect(stops.last?.time == Times.at(14, 15))
+        // Every 15 minutes, the default step.
+        let stops = listing.stops(every: 15 * 60)
+        #expect(stops.map(\.time) == [15, 30, 45].map { Times.at(13, $0) } + [Times.at(14, 0), Times.at(14, 15)])
         for stop in stops {
             _ = await rig.loader.tiles(Rig.tiles(), frame: try #require(stop.frame), service: listing.service)
         }
@@ -265,8 +264,8 @@ struct LoaderTests {
             rig.fixture.tileRequests().compactMap { url in
                 url.path().split(separator: "/").first { $0.hasPrefix("ridge::") }
             })
-        #expect(stamps.count == 13)
-        #expect(rig.fixture.tileRequests().count == 13 * Rig.tiles().count)
+        #expect(stamps.count == 5)
+        #expect(rig.fixture.tileRequests().count == 5 * Rig.tiles().count)
     }
 
     // Scenario: live-rain: Playing the loop again
@@ -274,12 +273,12 @@ struct LoaderTests {
     func playingTheLoopAgain() async throws {
         let rig = Rig(now: Times.at(14, 20))
         let listing = try #require(await rig.loader.check(at: Places.denver).listing)
-        for stop in listing.stops {
+        for stop in listing.stops(every: 15 * 60) {
             _ = await rig.loader.tiles(Rig.tiles(), frame: try #require(stop.frame), service: listing.service)
         }
         let before = rig.fixture.tileRequests().count
         var requested = 0
-        for stop in listing.stops {
+        for stop in listing.stops(every: 15 * 60) {
             requested += await rig.loader.tiles(Rig.tiles(), frame: stop.frame!, service: listing.service).requested
         }
         #expect(requested == 0)

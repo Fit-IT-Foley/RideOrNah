@@ -52,7 +52,7 @@ struct RainControllerTests {
             })
         rain.runsOnItsOwn = false
         rain.update(
-            place: forecast.place, radius: model.preferences!.radius(on: clock.now, calendar: .current),
+            place: forecast.place, radius: model.preferences!.radius,
             locked: forecast.isLocked)
         return Rig(clock: clock, model: model, forecast: forecast, rain: rain, box: box, defaults: defaults)
     }

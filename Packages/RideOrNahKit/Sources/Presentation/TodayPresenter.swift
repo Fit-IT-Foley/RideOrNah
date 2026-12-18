@@ -84,9 +84,11 @@ public struct TodayPresenter: Sendable {
     public init(formatter: DisplayFormatter) { self.formatter = formatter }
 
     /// When a night call applies, the hours it covers: from now until 2 AM, once today's daylight
-    /// or ride windows are over, and from midnight until 2 AM. Nil while the daytime call applies.
+    /// or ride windows are over, and from midnight until 2 AM. Nil while the daytime call applies,
+    /// and on a day ridden around the clock, whose call already covers every hour until midnight.
     public static func tonightRange(outlook: [DayEvaluation]?, now: Date, calendar: Calendar) -> DateInterval? {
         let startOfDay = calendar.startOfDay(for: now)
+        if let today = outlook?.first, today.isAllDay(calendar: calendar) { return nil }
         guard let twoToday = calendar.date(bySettingHour: 2, minute: 0, second: 0, of: startOfDay) else { return nil }
         if now < twoToday { return DateInterval(start: now, end: twoToday) }
         guard let today = outlook?.first, today.status != .evaluated,
@@ -150,8 +152,9 @@ public struct TodayPresenter: Sendable {
 
         content.verdict = verdict
         content.word = VerdictWords.word(verdict)
-        content.summary =
-            verdict == .ride ? "Clear for all your ride windows" : (today.breaches.first.map(formatter.summary) ?? "")
+        let clear =
+            today.isAllDay(calendar: formatter.calendar) ? "Clear until midnight" : "Clear for all your ride windows"
+        content.summary = verdict == .ride ? clear : (today.breaches.first.map(formatter.summary) ?? "")
         if today.hasNoScheduledWindow && !profile.windows.isEmpty {
             content.note = "No ride planned today · judged on daylight"
         }
@@ -267,7 +270,7 @@ public struct TodayPresenter: Sendable {
                     ? (radius == .local ? "Clear here" : "Clear everywhere in \(radius.label(in: formatter.units))")
                     : "")
             return WindowRow(
-                interval: window.interval, timeRange: formatter.timeRange(window.interval),
+                interval: window.interval, timeRange: formatter.windowRange(window.interval),
                 relative: formatter.relative(window.interval, now: now), verdict: window.verdict, note: note,
                 isEnded: window.isEnded)
         }
@@ -323,6 +326,13 @@ public struct TodayPresenter: Sendable {
         add("Coldest hour", .cold, limits.cold, values.compactMap(\.temperature).min())
         add("UV index", .uv, limits.uv, values.compactMap(\.uvIndex).max())
         return rows
+    }
+}
+
+extension DayEvaluation {
+    /// True when one of the day's ride windows runs midnight to midnight: a day ridden around the clock.
+    func isAllDay(calendar: Calendar) -> Bool {
+        windows.contains { DisplayFormatter.isWholeDay($0.interval, calendar: calendar) }
     }
 }
 

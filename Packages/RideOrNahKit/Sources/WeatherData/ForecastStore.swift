@@ -3,7 +3,7 @@ import VerdictEngine
 
 /// Why a forecast is wanted. Each purpose reuses cached data for a different length of time.
 public enum RefreshPurpose: String, Sendable, CaseIterable {
-    /// The app opening or coming to the foreground.
+    /// The app opening, coming back to the foreground, or staying on screen.
     case foreground
     /// A background refresh, such as before the morning notification.
     case background
@@ -15,7 +15,7 @@ public enum RefreshPurpose: String, Sendable, CaseIterable {
     /// Cached forecasts younger than this are used instead of fetching.
     public var reuseInterval: TimeInterval {
         switch self {
-        case .foreground: 60 * 60
+        case .foreground: 30 * 60
         case .background, .widget: 2 * 60 * 60
         case .manual: 15 * 60
         }

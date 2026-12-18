@@ -184,118 +184,34 @@ struct TomorrowCard: View {
     }
 }
 
-/// Profile, place or today's radius, chosen from Today's chips.
-struct ChoicePicker: View {
-    @Environment(AppModel.self) private var model
-    @Environment(ForecastController.self) private var forecast
-    @Environment(\.dismiss) private var dismiss
-    let kind: TodayView.Picker
-
-    var body: some View {
-        NavigationStack {
-            List {
-                if let preferences = model.preferences {
-                    switch kind {
-                    case .profile:
-                        ForEach(preferences.profiles) { profile in
-                            choice(profile.name, selected: profile.id == preferences.activeProfileID) {
-                                try? model.update { try $0.activate(profile.id) }
-                            }
-                        }
-                    case .place:
-                        choice("Current location", selected: preferences.evaluationLocation == .current) {
-                            model.update { $0.choose(.current) }
-                        }
-                        ForEach(preferences.savedLocations) { place in
-                            choice(place.name, selected: preferences.evaluationLocation == .saved(place.id)) {
-                                model.update { $0.choose(.saved(place.id)) }
-                            }
-                        }
-                    case .radius:
-                        let units = preferences.unitPreference.resolved()
-                        let current = preferences.radius(on: forecast.clock(), calendar: forecast.calendar)
-                        ForEach(RadiusPreset.allCases, id: \.self) { preset in
-                            choice(preset.label(in: units), selected: preset == current) {
-                                model.update {
-                                    $0.setTodayRadius(preset, now: forecast.clock(), calendar: forecast.calendar)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(Theme.ground)
-            .navigationTitle(title)
-            .toolbar { Button("Done") { dismiss() } }
-        }
-    }
-
-    var title: String {
-        switch kind {
-        case .profile: "Profile"
-        case .place: "Location"
-        case .radius: "Radius today"
-        }
-    }
-
-    func choice(_ name: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            action()
-            dismiss()
-            Task { await forecast.refresh(.foreground) }
-        } label: {
-            HStack {
-                Text(name).foregroundStyle(Theme.ink)
-                Spacer()
-                if selected { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
-            }
-            .frame(minHeight: 44)
-        }
-        .accessibilityIdentifier("choice.\(name)")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// Profile, location and radius chips, on Today and Radar. Both screens read and write the same
-/// preferences, so a change on one shows on the other.
-struct PlaceChips: View {
+/// The active profile, the evaluation location and the ride radius, on Today and Radar. They're
+/// shown here but changed only in Settings.
+struct RidingLine: View {
     @Environment(ForecastController.self) private var forecast
     let preferences: Preferences
-    /// `today.profileChip`, `radar.profileChip` and so on.
-    let identifierPrefix: String
-    @State private var picker: TodayView.Picker?
+    /// `today.riding` or `radar.riding`.
+    let identifier: String
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                Chip(
-                    systemImage: "person.fill", title: preferences.activeProfile.name,
-                    accessibilityLabel: "Profile: \(preferences.activeProfile.name). Change profile"
-                ) { picker = .profile }
-                .accessibilityIdentifier("\(identifierPrefix).profileChip")
-                Chip(
-                    systemImage: "mappin", title: forecast.place?.name ?? "Add a place",
-                    accessibilityLabel: "Location: \(forecast.place?.name ?? "none"). Change location"
-                ) { picker = .place }
-                .accessibilityIdentifier("\(identifierPrefix).placeChip")
-                Chip(
-                    systemImage: "scope", title: radiusLabel,
-                    accessibilityLabel: "Radius today: \(radiusLabel). Change radius"
-                ) {
-                    picker = .radius
-                }
-                .accessibilityIdentifier("\(identifierPrefix).radiusChip")
-            }
+        HStack(spacing: 14) {
+            Label(preferences.activeProfile.name, systemImage: "person.fill")
+            Label(placeName, systemImage: "mappin")
+            Label(radiusLabel, systemImage: "scope")
         }
-        .sheet(item: $picker) { picker in
-            ChoicePicker(kind: picker)
-                .presentationDetents([.medium, .large])
-        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(Theme.inkSecondary)
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.spoken(profile: preferences.activeProfile.name, place: placeName, radius: radiusLabel))
+        .accessibilityIdentifier(identifier)
     }
 
-    var radiusLabel: String {
-        preferences.radius(on: forecast.clock(), calendar: forecast.calendar)
-            .label(in: preferences.unitPreference.resolved())
+    var placeName: String { forecast.place?.name ?? "No place yet" }
+
+    var radiusLabel: String { preferences.radius.label(in: preferences.unitPreference.resolved()) }
+
+    /// "My Bike, Current location, 25 mi. Change them in Settings."
+    static func spoken(profile: String, place: String, radius: String) -> String {
+        "\(profile), \(place), \(radius). Change them in Settings."
     }
 }

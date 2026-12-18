@@ -172,30 +172,6 @@ struct VerdictPill: View {
     }
 }
 
-/// A capsule button for profile, location and radius on dark glass.
-struct Chip: View {
-    let systemImage: String
-    let title: String
-    let accessibilityLabel: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: systemImage).imageScale(.small)
-                Text(title).font(.subheadline.weight(.semibold))
-                Image(systemName: "chevron.down").imageScale(.small).foregroundStyle(Theme.inkQuiet)
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 36)
-            .foregroundStyle(Theme.ink)
-            .adaptiveSurface(in: .capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel)
-    }
-}
-
 /// The main call to action: an accent capsule with dark text, at least 44 pt tall.
 struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

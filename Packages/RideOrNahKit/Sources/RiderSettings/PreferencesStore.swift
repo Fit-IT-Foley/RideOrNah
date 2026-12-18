@@ -80,7 +80,6 @@ public final class PreferencesStore {
         var evaluationLocation: EvaluationLocation
         var backgroundSource: BackgroundSource?
         var unitPreference: UnitPreference
-        var todayRadius: TodayRadius?
         var modifiedAt: Date
     }
 
@@ -102,7 +101,7 @@ public final class PreferencesStore {
             activeProfileID: preferences.activeProfileID, recentProfileIDs: preferences.recentProfileIDs,
             savedLocations: preferences.savedLocations, evaluationLocation: preferences.evaluationLocation,
             backgroundSource: preferences.backgroundSource, unitPreference: preferences.unitPreference,
-            todayRadius: preferences.todayRadius, modifiedAt: preferences.sharedModifiedAt)
+            modifiedAt: preferences.sharedModifiedAt)
         let existingShared = cloud.data(forKey: Self.sharedCloudKey).flatMap {
             try? JSONDecoder().decode(Shared.self, from: $0)
         }
@@ -157,7 +156,6 @@ public final class PreferencesStore {
         preferences.evaluationLocation = shared.evaluationLocation
         preferences.backgroundSource = shared.backgroundSource
         preferences.unitPreference = shared.unitPreference
-        preferences.todayRadius = shared.todayRadius
         preferences.sharedModifiedAt = shared.modifiedAt
     }
 

@@ -70,6 +70,8 @@ struct RootView: View {
                     rain: rain, tab: model.selectedTab, phase: scenePhase, settings: model.preferences?.radar)
             )
             .onChange(of: scenePhase) { _, phase in
+                // Access first, so a launch refresh skipped while the subscription was unknown
+                // runs now. Within 30 minutes of a fetch it reuses the cache and asks for nothing.
                 if phase == .active {
                     Task {
                         await access.refresh()
@@ -77,6 +79,8 @@ struct RootView: View {
                     }
                 }
             }
+            // On screen: refresh when the forecast went stale while away, then every 30 minutes.
+            .task(id: scenePhase == .active) { if scenePhase == .active { await forecast.keepFresh() } }
             .onChange(of: model.preferences?.activeProfile) { _, _ in forecast.evaluate() }
             #if DEBUG
                 .sheet(isPresented: $showsWeatherDebug) { WeatherDebugView() }

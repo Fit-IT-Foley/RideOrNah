@@ -8,6 +8,8 @@ public struct PlannedNotification: Sendable, Equatable {
     public var fireDate: Date
     /// Start of the day the notification is about.
     public var day: Date
+    /// The day's call, `Ride today`, or `No call yet` when the forecast is too old to make one.
+    public var title: String
     public var body: String
     /// The day's longest ride opportunity, for the Add to Calendar action. Only set while ride
     /// suggestions are on and the forecast will be no more than 3 hours old at delivery.
@@ -21,6 +23,7 @@ public struct NotificationPlanner: Sendable {
     public static let count = 3
     public static let staleAfter: TimeInterval = 3 * 3600
     public static let tooOldAfter: TimeInterval = 12 * 3600
+    public static let tooOldTitle = "No call yet"
     public static let tooOldBody = "Open Ride or Nah for today's verdict. The last forecast is too old to call it."
 
     public var formatter: DisplayFormatter
@@ -49,6 +52,7 @@ public struct NotificationPlanner: Sendable {
             planned.append(
                 PlannedNotification(
                     id: "ride.\(Self.key(day, calendar: calendar))", fireDate: fire, day: day,
+                    title: title(evaluation, fetchedAt: fetchedAt, fire: fire),
                     body: body(evaluation, fetchedAt: fetchedAt, fire: fire),
                     calendarRange: suggestions
                         ? calendarRange(evaluation, fetchedAt: fetchedAt, fire: fire) : nil))
@@ -63,18 +67,30 @@ public struct NotificationPlanner: Sendable {
         return day.opportunities.first
     }
 
-    func body(_ day: DayEvaluation?, fetchedAt: Date?, fire: Date) -> String {
+    /// The verdict, or nil when the forecast is missing or too old to call it.
+    func callableVerdict(_ day: DayEvaluation?, fetchedAt: Date?, fire: Date) -> Verdict? {
         guard let day, let fetchedAt, fire.timeIntervalSince(fetchedAt) <= Self.tooOldAfter, let verdict = day.verdict,
             verdict != .unknown
+        else { return nil }
+        return verdict
+    }
+
+    func title(_ day: DayEvaluation?, fetchedAt: Date?, fire: Date) -> String {
+        guard let verdict = callableVerdict(day, fetchedAt: fetchedAt, fire: fire) else { return Self.tooOldTitle }
+        return "\(VerdictWords.spoken(verdict)) today"
+    }
+
+    func body(_ day: DayEvaluation?, fetchedAt: Date?, fire: Date) -> String {
+        guard let verdict = callableVerdict(day, fetchedAt: fetchedAt, fire: fire), let day, let fetchedAt
         else { return Self.tooOldBody }
         var text: String
         switch verdict {
         case .ride:
             let windows = day.windows.filter { !$0.isEnded }.map { formatter.timeRange($0.interval) }
-            text = windows.isEmpty ? "Ride: clear all day." : "Ride: clear \(Self.list(windows))."
+            text = windows.isEmpty ? "Clear all day." : "Clear \(Self.list(windows))."
         default:
-            let word = VerdictWords.spoken(verdict)
-            text = "\(word): \(day.breaches.first.map(reason) ?? "check the app")."
+            let detail = day.breaches.first.map(reason) ?? "check the app"
+            text = detail.prefix(1).uppercased() + detail.dropFirst() + "."
             if !day.clearDirections.isEmpty {
                 let clear =
                     day.clearDirections.count == 1

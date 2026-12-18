@@ -62,6 +62,20 @@ final class RadarTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["radar.map"].exists)
     }
 
+    // Scenario: ride-radar: No pickers on Radar
+    @MainActor
+    func testRadarShowsProfilePlaceAndRadiusWithoutPickers() throws {
+        let app = try launch(scenario: "clearDay")
+        XCTAssertTrue(app.descendants(matching: .any)["today.word"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Radar"].tap()
+        let riding = app.descendants(matching: .any)["radar.riding"]
+        XCTAssertTrue(riding.waitForExistence(timeout: 15))
+        XCTAssertEqual(riding.label, "My Bike, Current location, 25 mi. Change them in Settings.")
+        for chip in ["radar.profileChip", "radar.placeChip", "radar.radiusChip"] {
+            XCTAssertFalse(app.buttons[chip].exists, chip)
+        }
+    }
+
     // Scenario: ride-radar: Scrubbing to the evening commute
     @MainActor
     func testMovingToFivePMShowsTheWestAsNah() throws {

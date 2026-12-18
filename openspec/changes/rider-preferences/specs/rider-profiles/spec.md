@@ -61,7 +61,7 @@ For each factor, the rider SHALL be able to turn the factor on or off and set or
 - **THEN** UV can produce at most a soft breach
 
 ### Requirement: Ride windows
-Each profile SHALL hold zero or more ride windows. Each window has a set of weekdays and a start and end time on the same day, with the end after the start. Windows on the same weekday SHALL NOT overlap. Each weekday SHALL hold at most 4 windows. Setup SHALL offer three riding-style presets: Commute (Monday–Friday 07:00–09:00 and 16:00–18:00), Weekends (Saturday and Sunday 09:00–17:00), and Anytime (no windows, so every day is judged on daylight hours).
+Each profile SHALL hold zero or more ride windows. Each window has a set of weekdays and a start and end time on the same day, with the end after the start. A window MAY end at midnight (24:00), and the profile editor SHALL offer an "All day" switch that makes a window run from midnight to midnight. Windows on the same weekday SHALL NOT overlap. Each weekday SHALL hold at most 4 windows. Setup SHALL offer four riding-style presets: Commute (Monday–Friday 07:00–09:00 and 16:00–18:00), Weekends (Saturday and Sunday 09:00–17:00), Anytime (no windows, so every day is judged on daylight hours), and 24/7 (every day 00:00–24:00, so every hour is judged, darkness included).
 
 #### Scenario: Overlapping window
 - **WHEN** the rider adds Monday 08:00–10:00 while Monday 07:00–09:00 exists
@@ -70,6 +70,18 @@ Each profile SHALL hold zero or more ride windows. Each window has a set of week
 #### Scenario: Anytime preset
 - **WHEN** the rider picks the Anytime preset
 - **THEN** the profile has no windows, and each day is evaluated from sunrise to sunset
+
+#### Scenario: 24/7 preset
+- **WHEN** the rider picks the 24/7 preset
+- **THEN** the profile has one window, every day from 00:00 to 24:00, and it passes validation
+
+#### Scenario: All-day window
+- **WHEN** the rider turns on "All day" for a Saturday window
+- **THEN** the window runs Saturday 00:00–24:00 and passes validation
+
+#### Scenario: Picking 24/7 in setup
+- **WHEN** a new rider picks 24/7 on "How do you ride?" and finishes setup after dark
+- **THEN** Today shows "Today's call" for the rest of the day with one window "All day"
 
 ### Requirement: Units
 The system SHALL display temperatures, speeds, distances, visibility and precipitation in the unit system of the device region by default. The rider SHALL be able to override it with imperial or metric. Changing units SHALL change only how values are displayed and entered, never the stored limits. Displayed limits SHALL be rounded to the unit's precision: whole degrees Fahrenheit, whole miles or kilometres per hour, whole percentages and UV, tenths of a degree Celsius and of a kilometre, hundredths of a mile, and tenths of a millimetre or thousandths of an inch per hour. That way a 4.4 °C limit reads 40 °F, not 39.9 °F.

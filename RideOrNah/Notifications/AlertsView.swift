@@ -133,6 +133,8 @@ struct AlertsView: View {
                     .frame(width: 38, height: 38).background(Theme.ground, in: .rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("RIDE OR NAH").font(.caption).tracking(1).foregroundStyle(Theme.inkTertiary)
+                    Text(next.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                        .accessibilityIdentifier("alerts.previewTitle")
                     Text(next.body).font(.subheadline).foregroundStyle(Theme.ink).accessibilityIdentifier(
                         "alerts.preview")
                 }

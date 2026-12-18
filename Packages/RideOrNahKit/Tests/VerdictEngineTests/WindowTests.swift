@@ -130,6 +130,60 @@ struct WindowTests {
         #expect(fixture.today.verdict == nil)
     }
 
+    // Scenario: ride-verdict: Midnight to midnight
+    @Test("Midnight to midnight")
+    func midnightToMidnight() {
+        var fixture = Fixture()
+        fixture.windows = [.allDay()]
+        fixture.weather = { hour, _ in
+            if Fixture.isHour(hour.start, day: 1, 3) {
+                hour.temperature = -1
+                hour.humidity = 0.97
+            }
+        }
+        let tomorrow = fixture.outlook[1]
+        #expect(tomorrow.windows.count == 1)
+        #expect(tomorrow.windows[0].interval == DateInterval(start: Fixture.at(day: 1, 0), end: Fixture.at(day: 2, 0)))
+        #expect(tomorrow.windows[0].evaluatedHours == (0..<24).map { Fixture.at(day: 1, $0) })
+        #expect(tomorrow.verdict == .nah)
+        #expect(tomorrow.breaches(.ice).map(\.range.start) == [Fixture.at(day: 1, 3)])
+    }
+
+    // Scenario: ride-verdict: Window ending at midnight
+    @Test("Window ending at midnight")
+    func windowEndingAtMidnight() {
+        var fixture = Fixture()
+        fixture.windows = [RideWindow(weekdays: [2], from: (21, 0), to: (24, 0))]
+        #expect(fixture.today.windows[0].evaluatedHours == [21, 22, 23].map { Fixture.at($0) })
+        #expect(fixture.today.verdict == .ride)
+    }
+
+    // Scenario: ride-verdict: Late evening around the clock
+    @Test("Late evening around the clock")
+    func lateEveningAroundTheClock() {
+        var fixture = Fixture()
+        fixture.windows = [.allDay()]
+        fixture.now = Fixture.at(22, 15)
+        let today = fixture.today
+        #expect(today.status == .evaluated)
+        #expect(today.verdict == .ride)
+        #expect(today.windows[0].evaluatedHours == [Fixture.at(22), Fixture.at(23)])
+        #expect(!today.windows[0].isEnded)
+    }
+
+    @Test func allDayWindowOnDSTDayHas23Hours() {
+        // Sunday 8 March 2026 is the spring-forward day in New York.
+        var fixture = Fixture()
+        let sunday = Fixture.calendar.date(from: DateComponents(year: 2026, month: 3, day: 8))!
+        fixture.now = Fixture.calendar.date(byAdding: .day, value: -1, to: sunday)!
+        fixture.hoursStart = Fixture.calendar.date(byAdding: .day, value: -2, to: sunday)!
+        fixture.hoursEnd = Fixture.calendar.date(byAdding: .day, value: 8, to: sunday)!
+        fixture.windows = [.allDay()]
+        let day = fixture.outlook[1]
+        #expect(day.windows[0].evaluatedHours.count == 23)
+        #expect(day.verdict == .ride)
+    }
+
     @Test func dstTransitionDayKeepsWallClockWindows() {
         // Sunday 8 March 2026 is the spring-forward day in New York.
         var fixture = Fixture()

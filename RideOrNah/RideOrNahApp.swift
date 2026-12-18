@@ -21,13 +21,13 @@ struct RideOrNahApp: App {
         let access = AccessController.live()
         access.connect(forecast: forecast, notifications: notifications)
         Task { await access.start() }
-        let calendar = RideCalendar(app: model, forecast: forecast)
+        let calendar = RideCalendar.live(app: model, forecast: forecast)
         let group = Bundle.main.object(forInfoDictionaryKey: SharedContainer.infoPlistKey) as? String
         let rain = RainController.live(
             defaults: group.flatMap(UserDefaults.init(suiteName:)) ?? .standard, forecast: forecast,
             settings: model.preferences?.radar ?? RadarSettings())
         router = NotificationRouter(app: model)
-        router.addToCalendar = { calendar.add($0) }
+        router.addToCalendar = { calendar.open($0) }
         UNUserNotificationCenter.current().delegate = router
         _model = State(initialValue: model)
         _forecast = State(initialValue: forecast)

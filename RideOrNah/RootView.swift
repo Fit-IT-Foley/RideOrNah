@@ -131,7 +131,7 @@ private struct RainVisibility: ViewModifier {
             .environment(
                 AccessController(store: StubStore(active: true), container: .current())
             )
-            .environment(RideCalendar(app: model, forecast: forecast))
+            .environment(RideCalendar.live(app: model, forecast: forecast))
             .environment(rain)
     }
 #endif

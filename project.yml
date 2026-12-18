@@ -57,6 +57,8 @@ targets:
         RideOrNahAppGroup: $(APP_GROUP_IDENTIFIER)
         NSLocationWhenInUseUsageDescription: Ride or Nah uses your location only to check the weather where you ride. Forecasts get it rounded to about a kilometre, and the radar map shows rain around it.
         NSLocationDefaultAccuracyReduced: true
+        # Write-only: the app can add ride events but can't read, change or delete anything. No full-access key.
+        NSCalendarsWriteOnlyAccessUsageDescription: Ride or Nah adds the rides you choose to your calendar in one tap. It can only add them. It can't see or change anything else in your calendar.
         UIBackgroundModes:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:

@@ -81,6 +81,17 @@ struct AppBundleTests {
         }
     }
 
+    // Write-only access can add events but never read them; the app must never ask for more.
+    // Scenario: ride-calendar: Write-only permission declared
+    @Test("Write-only permission declared")
+    func declaresWriteOnlyCalendarAccessOnly() throws {
+        let purpose = try #require(
+            Bundle.main.object(forInfoDictionaryKey: "NSCalendarsWriteOnlyAccessUsageDescription") as? String)
+        #expect(purpose.contains("only add"))
+        #expect(Bundle.main.object(forInfoDictionaryKey: "NSCalendarsFullAccessUsageDescription") == nil)
+        #expect(Bundle.main.object(forInfoDictionaryKey: "NSCalendarsUsageDescription") == nil)
+    }
+
     // Debug and Release builds bundle the same manifest file.
     // Scenario: app-platform: Manifest present in build
     @Test("Manifest present in build")

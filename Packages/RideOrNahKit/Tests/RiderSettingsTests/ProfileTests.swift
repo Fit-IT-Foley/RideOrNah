@@ -78,8 +78,7 @@ struct ProfileTests {
         adventure.limits.gusts.hard = 22
         preferences.update(adventure)
         try preferences.activate(adventure.id)
-        let settings = preferences.evaluationSettings(
-            now: SettingsFixtures.morning, calendar: SettingsFixtures.calendar)
+        let settings = preferences.evaluationSettings
         #expect(settings.radius == .km160)
         #expect(settings.profile.windows == RidingStyle.weekends.windows)
         #expect(settings.profile.limits.gusts.hard == 22)

@@ -7,7 +7,8 @@ import VerdictEngine
 import WeatherData
 
 /// Fetches forecasts for the rider's place and radius, evaluates them with the active profile,
-/// and keeps the result current: on appear, on pull to refresh, when choices change, at midnight.
+/// and keeps the result current: on appear, every 30 minutes on screen, on pull to refresh, when
+/// choices change, at midnight.
 @Observable
 final class ForecastController {
     enum Source: Equatable {
@@ -32,6 +33,8 @@ final class ForecastController {
     private(set) var attribution = WeatherAttributionInfo.fixture
     /// True without a subscription: nothing is fetched or shown, and settings stay editable.
     private(set) var isLocked = false
+    /// When the last refresh started, for the on-screen cadence.
+    private(set) var lastAttempt: Date?
 
     let app: AppModel
     let source: Source
@@ -104,7 +107,7 @@ final class ForecastController {
         let input = snapshot?.evaluationInput(profile: preferences.activeProfile.snapshot, now: now, calendar: calendar)
         return TodayPresenter(formatter: formatter).content(
             outlook: outlook, snapshot: snapshot, place: place, profile: preferences.activeProfile,
-            radius: preferences.radius(on: now, calendar: calendar), now: now,
+            radius: preferences.radius, now: now,
             tonight: TodayPresenter.tonight(outlook: outlook, input: input))
     }
 
@@ -125,6 +128,7 @@ final class ForecastController {
 
     /// Fetches what's needed for `purpose` (cached data is reused within its interval) and evaluates.
     func refresh(_ purpose: RefreshPurpose) async {
+        lastAttempt = clock()
         guard let preferences = app.preferences, !isLocked else { return }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -139,7 +143,7 @@ final class ForecastController {
             return
         }
         let now = clock()
-        let radius = preferences.radius(on: now, calendar: calendar)
+        let radius = preferences.radius
         let store = ForecastStore(
             provider: provider(center: place.coordinate), cache: cache,
             budget: isLive ? budget : nil, rest: isLive ? rest : nil, calendar: calendar, clock: clock)
@@ -157,6 +161,22 @@ final class ForecastController {
         }
     }
 
+    /// While the app is on screen: refreshes under the foreground rule whenever `ForegroundCadence`
+    /// says one is due, right away when the forecast went stale while the app was away, and then
+    /// every 30 minutes. Budget and rest apply as to any refresh. Returns when its task is cancelled,
+    /// which happens when the app leaves the foreground.
+    func keepFresh(sleep: (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) async {
+        while !Task.isCancelled {
+            let now = clock()
+            let due = ForegroundCadence.nextRefresh(fetchedAt: snapshot?.fetchedAt, lastAttempt: lastAttempt, now: now)
+            if due > now {
+                do { try await sleep(due.timeIntervalSince(now)) } catch { return }
+                continue
+            }
+            await refresh(.foreground)
+        }
+    }
+
     /// Called after each foreground or manual refresh, so notifications can be rebuilt.
     var onRefreshed: (() async -> Void)?
 
@@ -171,7 +191,7 @@ final class ForecastController {
             provider: provider(center: place.coordinate), cache: cache, budget: isLive ? budget : nil,
             rest: isLive ? rest : nil, calendar: calendar, clock: clock)
         let snapshot = await store.snapshot(
-            center: place.coordinate, radius: preferences.radius(on: now, calendar: calendar).metres,
+            center: place.coordinate, radius: preferences.radius.metres,
             purpose: .background)
         let outlook = snapshot.evaluationInput(
             profile: preferences.activeProfile.snapshot, now: now, calendar: calendar
@@ -212,7 +232,7 @@ final class ForecastController {
             return
         }
         let now = clock()
-        let radius = preferences.radius(on: now, calendar: calendar)
+        let radius = preferences.radius
         radar = RadarPresenter(formatter: formatter).content(
             outlook: outlook, snapshot: snapshot, place: place, profile: preferences.activeProfile, radius: radius,
             now: now)
@@ -220,9 +240,8 @@ final class ForecastController {
         radarPoints = place.map { SampleLayout.points(center: $0.coordinate, radius: radius.metres) } ?? []
     }
 
-    /// At midnight: clear yesterday's radius override and evaluate the new day.
+    /// At midnight: evaluate the new day.
     func handleDayChange() {
-        app.update { $0.clearExpiredOverrides(now: clock(), calendar: calendar) }
         evaluate()
     }
 

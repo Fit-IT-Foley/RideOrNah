@@ -154,7 +154,7 @@ struct DayDetailView: View {
 
     /// "Clear at every point in 25 mi", or "Clear here" for a local radius.
     var clearText: String {
-        guard let radius = model.preferences?.radius(on: day, calendar: forecast.calendar), radius != .local else {
+        guard let radius = model.preferences?.radius, radius != .local else {
             return "Clear here"
         }
         return "Clear at every point in \(radius.label(in: forecast.formatter.units))"

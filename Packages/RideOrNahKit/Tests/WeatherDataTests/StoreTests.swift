@@ -11,12 +11,44 @@ struct StoreTests {
     func reopeningTheApp() async {
         let harness = StoreHarness()
         defer { harness.tearDown() }
-        await harness.seedCache(age: 40 * 60)
+        await harness.seedCache(age: 20 * 60)
         let snapshot = await harness.store().snapshot(center: TestTime.newYork, radius: 40_000, purpose: .foreground)
         #expect(harness.provider.requestCount == 0)
         #expect(snapshot.networkRequests == 0)
         #expect(snapshot.outcome == .complete)
         #expect(snapshot.samples.allSatisfy { !$0.hours.isEmpty })
+    }
+
+    // Scenario: weather-data: Reopening after 40 minutes
+    @Test("Reopening after 40 minutes")
+    func reopeningAfter40Minutes() async {
+        let harness = StoreHarness()
+        defer { harness.tearDown() }
+        await harness.seedCache(age: 40 * 60)
+        let snapshot = await harness.store().snapshot(center: TestTime.newYork, radius: 40_000, purpose: .foreground)
+        #expect(harness.provider.requestCount == 9)
+        #expect(snapshot.networkRequests == 9)
+        #expect(snapshot.outcome == .complete)
+        #expect(snapshot.fetchedAt == harness.clock.now)
+    }
+
+    // Scenario: weather-data: On screen with the budget spent
+    @Test("On screen with the budget spent")
+    func onScreenWithTheBudgetSpent() async {
+        let harness = StoreHarness()
+        defer { harness.tearDown() }
+        await harness.seedCache(age: 3 * 3600)
+        _ = harness.budget.reserve(150, now: harness.clock.now, calendar: TestTime.calendar)
+        let fetchedAt = harness.clock.now.addingTimeInterval(-3 * 3600)
+        // An hour on screen: the refresh on the way in, then one every 30 minutes.
+        for _ in 0..<3 {
+            let snapshot = await harness.store().snapshot(
+                center: TestTime.newYork, radius: 40_000, purpose: .foreground)
+            #expect(snapshot.outcome == .budgetLimited)
+            #expect(snapshot.fetchedAt == fetchedAt)
+            harness.clock.advance(ForegroundCadence.interval)
+        }
+        #expect(harness.provider.requestCount == 0)
     }
 
     // Scenario: weather-data: Pull to refresh too soon

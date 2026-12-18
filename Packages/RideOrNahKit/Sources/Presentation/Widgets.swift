@@ -242,7 +242,7 @@ public struct WidgetLoader {
             provider: provider(place.coordinate), cache: cache, budget: budget, rest: rest, calendar: calendar,
             clock: clock)
         let snapshot = await forecastStore.snapshot(
-            center: place.coordinate, radius: preferences.radius(on: now, calendar: calendar).metres, purpose: .widget)
+            center: place.coordinate, radius: preferences.radius.metres, purpose: .widget)
         let profile = preferences.activeProfile
         func evaluate(at date: Date) -> [DayEvaluation]? {
             snapshot.evaluationInput(profile: profile.snapshot, now: date, calendar: calendar).map(

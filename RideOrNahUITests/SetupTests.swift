@@ -32,9 +32,41 @@ final class SetupTests: XCTestCase {
         let skip = app.buttons["firstRun.notifications.skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 15))
         skip.tap()
-        let profile = app.buttons["today.profileChip"]
-        XCTAssertTrue(profile.waitForExistence(timeout: 10))
-        XCTAssertEqual(profile.label, "Profile: My Bike. Change profile")
+        let riding = app.descendants(matching: .any)["today.riding"]
+        XCTAssertTrue(riding.waitForExistence(timeout: 10))
+        XCTAssertTrue(riding.label.hasPrefix("My Bike, "))
+    }
+
+    // Scenario: rider-profiles: Picking 24/7 in setup
+    @MainActor
+    func testPickingTwentyFourSevenJudgesTheNight() throws {
+        let app = try launch([
+            "-resetPreferences", "YES", "-locationStub", "granted", "-weatherSource", "fixture", "-weatherScenario",
+            "clearDay", "-fixedNow", "2026-06-08T22:00",
+        ])
+        XCTAssertTrue(app.descendants(matching: .any)["firstRun.screen"].waitForExistence(timeout: 10))
+        let style = app.buttons["firstRun.style.allTheTime"]
+        XCTAssertTrue(reveal(style, in: app))
+        XCTAssertTrue(style.label.contains("24/7"))
+        style.tap()
+        let confirm = app.buttons["firstRun.limits.confirm"]
+        XCTAssertTrue(reveal(confirm, in: app))
+        confirm.tap()
+        app.buttons["firstRun.location.allow"].tap()
+        let skip = app.buttons["firstRun.notifications.skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 15))
+        skip.tap()
+
+        // The first forecast arrives once setup hands over the location, so wait for the call.
+        let summary = app.staticTexts["today.summary"]
+        let called = expectation(for: NSPredicate(format: "label == 'Clear until midnight'"), evaluatedWith: summary)
+        wait(for: [called], timeout: 30)
+        XCTAssertEqual(app.descendants(matching: .any)["today.word"].label, "Ride")
+        XCTAssertTrue(app.staticTexts["TODAY'S CALL"].exists)
+        XCTAssertFalse(app.staticTexts["TONIGHT'S CALL"].exists)
+        let window = app.descendants(matching: .any)["today.window"].firstMatch
+        XCTAssertTrue(reveal(window, in: app))
+        XCTAssertTrue(window.label.contains("All day"))
     }
 
     // Scenario: rider-profiles: Turning factors off during setup

@@ -19,11 +19,14 @@ final class RadarTests: XCTestCase {
         #endif
     }
 
-    /// Opens Radar, waits for its areas and scrolls the hour control, which sits in the map's
-    /// bottom panel, clear of the floating tab bar.
+    /// Opens Radar, switches to Quick glance (Radar opens on Live radar), waits for its areas and
+    /// scrolls the hour control, which sits in the map's bottom panel, clear of the floating tab bar.
     @MainActor
     private func openRadar(_ app: XCUIApplication) -> XCUIElement {
         app.tabBars.buttons["Radar"].tap()
+        let glance = app.buttons["Quick glance"]
+        XCTAssertTrue(glance.waitForExistence(timeout: 20))
+        glance.tap()
         XCTAssertTrue(app.buttons["radar.area.here"].waitForExistence(timeout: 20))
         let hour = app.sliders["radar.hour"]
         XCTAssertTrue(hour.waitForExistence(timeout: 10))
@@ -57,6 +60,20 @@ final class RadarTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["radar.clear"].label, "8 AM · now: Clear everywhere within 25 mi")
         XCTAssertTrue((hour.value as? String)?.hasPrefix("8 AM, now") == true)
         XCTAssertTrue(app.descendants(matching: .any)["radar.map"].exists)
+    }
+
+    // Scenario: ride-radar: No pickers on Radar
+    @MainActor
+    func testRadarShowsProfilePlaceAndRadiusWithoutPickers() throws {
+        let app = try launch(scenario: "clearDay")
+        XCTAssertTrue(app.descendants(matching: .any)["today.word"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Radar"].tap()
+        let riding = app.descendants(matching: .any)["radar.riding"]
+        XCTAssertTrue(riding.waitForExistence(timeout: 15))
+        XCTAssertEqual(riding.label, "My Bike, Current location, 25 mi. Change them in Settings.")
+        for chip in ["radar.profileChip", "radar.placeChip", "radar.radiusChip"] {
+            XCTAssertFalse(app.buttons[chip].exists, chip)
+        }
     }
 
     // Scenario: ride-radar: Scrubbing to the evening commute
@@ -118,6 +135,38 @@ final class RadarTests: XCTestCase {
         XCTAssertFalse(app.buttons["Live radar"].exists)
     }
 
+    /// The map as drawn: `radar.map` reports the area inside its insets, and the map also draws
+    /// under the 92 pt at its top (layer chips and key, `RadarView.mapTopInset`) and the 176 pt at
+    /// its bottom (the time panel).
+    @MainActor
+    private static func drawnMap(_ app: XCUIApplication) -> CGRect {
+        let inner = app.descendants(matching: .any)["radar.map"].frame
+        return CGRect(x: inner.minX, y: inner.minY - 92, width: inner.width, height: inner.height + 92 + 176)
+    }
+
+    // Scenario: ride-radar: Key on the map
+    @MainActor
+    func testTheVerdictKeyIsInsideTheMapUnderTheLayerChips() throws {
+        let app = try launch(scenario: "clearDay")
+        _ = openRadar(app)
+        let key = app.descendants(matching: .any)["radar.key"]
+        XCTAssertTrue(key.waitForExistence(timeout: 10))
+        for verdict in ["Ride", "Maybe", "Nah", "Can't tell"] {
+            XCTAssertTrue(key.label.contains(verdict), key.label)
+        }
+        let map = Self.drawnMap(app)
+        XCTAssertTrue(map.contains(key.frame), "key \(key.frame) outside map \(map)")
+        XCTAssertLessThan(key.frame.maxY, map.midY)
+        let paths = app.switches["radar.layer.paths"]
+        XCTAssertGreaterThanOrEqual(key.frame.minY, paths.frame.maxY)
+        XCTAssertFalse(paths.frame.intersects(key.frame))
+        XCTAssertFalse(app.descendants(matching: .any)["radar.hourKey"].frame.intersects(map))
+        let before = paths.value as? String
+        paths.tap()
+        XCTAssertNotEqual(paths.value as? String, before)
+        keepScreenshot(of: app, named: "Quick glance, key on the map")
+    }
+
     // MARK: Quick glance playback
 
     @MainActor
@@ -175,6 +224,68 @@ final class RadarTests: XCTestCase {
         XCTAssertEqual(credit.label, "Radar: NOAA NEXRAD via the Iowa Environmental Mesonet, Iowa State University")
         XCTAssertTrue(screen.descendants(matching: .any)["attribution.mark"].exists)
         keepScreenshot(of: app, named: "Live radar, key and Near you")
+    }
+
+    // Scenario: live-rain: Verdict key in Live radar
+    @MainActor
+    func testLiveRadarShowsTheVerdictKeyWithRideAreasOn() throws {
+        let app = try launch(scenario: "clearDay")
+        _ = openLiveRadar(app)
+        let areas = app.switches["radar.layer.areas"]
+        XCTAssertTrue(areas.waitForExistence(timeout: 10))
+        let key = app.descendants(matching: .any)["radar.key"]
+        XCTAssertFalse(key.exists)
+        areas.tap()
+        XCTAssertTrue(key.waitForExistence(timeout: 10))
+        let map = Self.drawnMap(app)
+        XCTAssertTrue(map.contains(key.frame), "key \(key.frame) outside map \(map)")
+        XCTAssertFalse(areas.frame.intersects(key.frame))
+        keepScreenshot(of: app, named: "Live radar, ride areas and key")
+        areas.tap()
+        XCTAssertTrue(key.waitForNonExistence(timeout: 10))
+    }
+
+    // Scenario: live-rain: Radar choices in Settings
+    @MainActor
+    func testRadarChoicesInSettingsSetTheViewAndTheSteps() throws {
+        let app = try launch(scenario: "clearDay")
+        app.tabBars.buttons["Radar"].tap()
+        // Radar opens on Live radar.
+        XCTAssertTrue(app.staticTexts["radar.answer"].waitForExistence(timeout: 20))
+        app.scrollViews["radar.screen"].buttons["Settings"].tap()
+        let view = app.buttons["settings.radarView"]
+        let steps = app.buttons["settings.radarStep"]
+        let list = app.collectionViews.firstMatch
+        for _ in 0..<4 where !steps.isHittable { list.swipeUp() }
+        XCTAssertTrue(view.waitForExistence(timeout: 10))
+        XCTAssertTrue("\(view.label) \(view.value as? String ?? "")".contains("Live radar"), view.label)
+        XCTAssertTrue("\(steps.label) \(steps.value as? String ?? "")".contains("15 min"), steps.label)
+        view.tap()
+        let glance = app.collectionViews.buttons["Quick glance"]
+        XCTAssertTrue(glance.waitForExistence(timeout: 5))
+        glance.tap()
+        steps.tap()
+        for option in ["15 min", "30 min"] { XCTAssertTrue(app.collectionViews.buttons[option].exists, option) }
+        app.collectionViews.buttons["1 hour"].tap()
+        app.buttons["Done"].tap()
+        // The new default shows at once.
+        XCTAssertTrue(app.buttons["radar.area.here"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["radar.answer"].exists)
+        // Live radar steps an hour back from the newest frame.
+        app.buttons["Live radar"].tap()
+        let frame = app.sliders["radar.frame"]
+        let latest = NSPredicate(format: "value == '8:15 AM, 5 minutes ago, latest'")
+        expectation(for: latest, evaluatedWith: frame)
+        waitForExpectations(timeout: 20)
+        let tabBar = app.tabBars.firstMatch
+        for _ in 0..<4 where frame.frame.maxY > tabBar.frame.minY - 8 {
+            app.staticTexts["radar.answer"].swipeUp(velocity: .slow)
+        }
+        XCTAssertLessThan(frame.frame.maxY, tabBar.frame.minY)
+        // A tap a third of the way along the strip lands on the −60m stop when there are only two
+        // (with 15-minute steps it would be 7:30).
+        frame.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 30 / frame.frame.height)).tap()
+        XCTAssertEqual(frame.value as? String, "7:15 AM, 65 minutes ago")
     }
 
     // Scenario: live-rain: Roads always shown

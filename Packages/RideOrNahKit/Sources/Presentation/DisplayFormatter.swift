@@ -60,13 +60,26 @@ public struct DisplayFormatter: Sendable {
         return minute == 0 ? "\(hour) \(suffix)" : String(format: "%d:%02d %@", hour, minute, suffix)
     }
 
-    /// `4–7 PM` when both ends share AM or PM, else `11 AM–5:30 PM`.
+    /// `4–7 PM` when both ends share AM or PM, else `11 AM–5:30 PM`, or `all day` from midnight to midnight.
     public func timeRange(_ interval: DateInterval) -> String {
+        if Self.isWholeDay(interval, calendar: calendar) { return "all day" }
         let start = clock(interval.start)
         let end = clock(interval.end)
         let startText = start.minute == 0 ? "\(start.hour)" : String(format: "%d:%02d", start.hour, start.minute)
         if start.suffix == end.suffix { return "\(startText)–\(time(interval.end))" }
         return "\(time(interval.start))–\(time(interval.end))"
+    }
+
+    /// A ride window's time range: `All day` for a midnight-to-midnight window, else like `timeRange`.
+    public func windowRange(_ interval: DateInterval) -> String {
+        Self.isWholeDay(interval, calendar: calendar) ? "All day" : timeRange(interval)
+    }
+
+    /// True when `interval` runs from one local midnight to the next.
+    public static func isWholeDay(_ interval: DateInterval, calendar: Calendar) -> Bool {
+        let start = calendar.startOfDay(for: interval.start)
+        return interval.start == start
+            && calendar.date(byAdding: .day, value: 1, to: start) == interval.end
     }
 
     private func clock(_ date: Date) -> (hour: Int, minute: Int, suffix: String) {

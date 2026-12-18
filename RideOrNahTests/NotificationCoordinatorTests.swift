@@ -36,7 +36,8 @@ struct NotificationCoordinatorTests {
         #expect(center.pending.count == 3)
         #expect(center.pending.values.allSatisfy { Self.hourMinute($0.date) == [5, 45] })
         #expect(coordinator.next?.fireDate == Self.june(8, 5, 45))
-        #expect(coordinator.next?.body.hasPrefix("Ride") == true)
+        #expect(coordinator.next?.title == "Ride today")
+        #expect(center.pending.values.contains { $0.title == "Ride today" && $0.body.hasPrefix("Clear") })
     }
 
     // Scenario: ride-notifications: Refresh runs in time
@@ -48,13 +49,36 @@ struct NotificationCoordinatorTests {
         #expect(await coordinator.enable(at: 6 * 60 + 30))
         #expect(coordinator.next?.fireDate == Self.june(8, 6, 30))
         #expect(coordinator.next?.body.contains("last night's forecast") == true)
-        #expect(BackgroundRefresh.earliestBegin(beforeNotificationAt: Self.june(8, 6, 30)) == Self.june(8, 5))
-        clock.set(Self.june(8, 5, 20))
+        #expect(BackgroundRefresh.earliestBegin(beforeNotificationAt: Self.june(8, 6, 30)) == Self.june(8, 6, 15))
+        #expect(coordinator.backgroundRefreshBegins == Self.june(8, 6, 15))
+        clock.set(Self.june(8, 6, 15))
         await coordinator.backgroundRefresh()
-        #expect(coordinator.forecast.snapshot?.fetchedAt == Self.june(8, 5, 20))
+        #expect(coordinator.forecast.snapshot?.fetchedAt == Self.june(8, 6, 15))
         #expect(coordinator.next?.fireDate == Self.june(8, 6, 30))
-        #expect(coordinator.next?.body.hasPrefix("Ride") == true)
+        #expect(coordinator.next?.title == "Ride today")
         #expect(coordinator.next?.body.contains("Based on") == false)
+    }
+
+    // Scenario: ride-notifications: Once per notification
+    @Test("Once per notification")
+    func oncePerNotification() async {
+        let clock = MovableClock(Self.june(7, 21))
+        let (coordinator, _, _) = Self.coordinator(clock: clock)
+        await coordinator.forecast.refresh(.foreground)
+        #expect(await coordinator.enable(at: 6 * 60 + 30))
+        #expect(coordinator.backgroundRefreshBegins == Self.june(8, 6, 15))
+        clock.set(Self.june(8, 6, 16))
+        await coordinator.backgroundRefresh()
+        #expect(coordinator.next?.fireDate == Self.june(8, 6, 30))
+        #expect(coordinator.backgroundRefreshBegins == Self.june(9, 6, 15))
+        // Rebuilding again before 06:30, as opening the app would, doesn't ask again for 06:30.
+        clock.set(Self.june(8, 6, 20))
+        await coordinator.rebuild()
+        #expect(coordinator.backgroundRefreshBegins == Self.june(9, 6, 15))
+        #expect(
+            BackgroundRefresh.nextBegin(
+                fireDates: [Self.june(8, 6, 30), Self.june(9, 6, 30)], now: Self.june(8, 6, 14))
+                == Self.june(8, 6, 15))
     }
 
     // Scenario: ride-notifications: Denied permission

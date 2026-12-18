@@ -132,7 +132,7 @@ struct StormTests {
         let listing = try #require(await rig.loader.check(at: Places.denver).listing)
         var frames: [(time: Date, cells: [StormCell])] = []
         var newestMosaic: RainMosaic?
-        for stop in listing.stops.suffix(7) {
+        for stop in listing.stops(every: RainListing.frameInterval).suffix(7) {
             let frame = try #require(stop.frame)
             let load = await rig.loader.tiles(Rig.tiles(), frame: frame, service: listing.service)
             let mosaic = RainMosaic(tiles: Array(load.tiles.values))

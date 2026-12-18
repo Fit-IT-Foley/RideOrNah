@@ -132,7 +132,7 @@ final class RideCalendar {
         guard let preferences = app.preferences else { return nil }
         return CalendarDraft(
             range: range, profileName: preferences.activeProfile.name, placeName: forecast.place?.name ?? "",
-            radius: preferences.radius(on: range.start, calendar: forecast.calendar),
+            radius: preferences.radius,
             fetchedAt: forecast.snapshot?.fetchedAt ?? forecast.clock(), formatter: forecast.formatter)
     }
 

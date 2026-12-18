@@ -19,6 +19,9 @@ struct RadarView: View {
     @State private var hourPlayer: Task<Void, Never>?
 
     static let mapHeight: CGFloat = 600
+    /// Room at the map's top for the layer chips and the verdict key, the same in both views so
+    /// the map never moves when the key comes and goes.
+    static let mapTopInset: CGFloat = 92
 
     var body: some View {
         ScrollView {
@@ -32,7 +35,7 @@ struct RadarView: View {
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
                 if let preferences = model.preferences {
-                    PlaceChips(preferences: preferences, identifierPrefix: "radar")
+                    RidingLine(preferences: preferences, identifier: "radar.riding")
                 }
                 if forecast.isLocked {
                     LockedCard(title: "Radar")
@@ -76,7 +79,7 @@ struct RadarView: View {
     }
 
     var radius: RadiusPreset {
-        model.preferences?.radius(on: forecast.clock(), calendar: forecast.calendar) ?? .km40
+        model.preferences?.radius ?? .km40
     }
 
     func updateRain() {
@@ -168,7 +171,7 @@ struct RadarView: View {
                 }
                 clearLine(hour)
                 map(radar, hour: hour, index: index)
-                GlanceKeyCard()
+                HourKeyCard()
                 let area = hour.areas.first { $0.position == selected } ?? hour.areas[0]
                 reasons(area, at: hour)
                 if rain.currentLayers.paths, let credit = rain.content?.credit {
@@ -244,7 +247,7 @@ struct RadarView: View {
                     hour: hour, center: place.coordinate, radiusLabel: radar.radiusLabel, selected: $selected,
                     rain: rain, units: forecast.formatter.units
                 )
-                .safeAreaPadding(.top, 56)
+                .safeAreaPadding(.top, Self.mapTopInset)
                 .safeAreaPadding(.bottom, 176)
             } else {
                 Theme.card
@@ -256,6 +259,9 @@ struct RadarView: View {
                 MapLayerChips(
                     mode: rain.mode,
                     layers: Binding(get: { layers }, set: { rain.setLayers($0, for: rain.mode) }))
+                if rain.mode == .glance || layers.areas {
+                    VerdictKey()
+                }
                 if rain.mode == .live, let status = live?.status {
                     RadarStatusChip(text: status)
                 }

@@ -20,6 +20,25 @@ struct OutlookAndDetailTests {
         #expect(rows[5].summary == "No ride window scheduled · clear in daylight")
     }
 
+    // Scenario: verdict-display: 24/7 week
+    @Test("24/7 week")
+    func allTheTimeWeek() {
+        var scene = Scene()
+        scene.profile = .defaults(named: "Night owl", style: .allTheTime)
+        let rows = OutlookPresenter(formatter: scene.formatter).rows(
+            scene.outlook, profile: scene.profile, now: scene.now)
+        #expect(rows.count == 7)
+        #expect(rows[1].summary == "Clear around the clock")
+        #expect(rows.allSatisfy { $0.verdict == .ride })
+        let detail = DayDetailPresenter(formatter: scene.formatter).content(
+            scene.outlook[1], snapshot: scene.snapshot, profile: scene.profile, now: scene.now)
+        #expect(detail.sections.map(\.title) == ["All day"])
+        #expect(detail.sections[0].hours.count == 24)
+        #expect(detail.sections[0].hours.first?.hour == "12 AM")
+        #expect(detail.sections[0].hours.last?.hour == "11 PM")
+        #expect(detail.hoursCaption == "Your ride windows")
+    }
+
     // Scenario: verdict-display: Hour with a breach
     @Test("Hour with a breach")
     func hourWithABreach() {

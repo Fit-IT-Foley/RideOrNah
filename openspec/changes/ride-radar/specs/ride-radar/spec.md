@@ -7,15 +7,19 @@ Shows riders, on a map with an hour-by-hour timeline, which areas around them ar
 ## ADDED Requirements
 
 ### Requirement: Radar tab
-The app SHALL offer a Radar tab alongside Today, Week and Alerts. The Radar screen SHALL show a map of the evaluation location and today's ride radius, the verdict of each area of the radius for a selected hour, and a timeline for choosing that hour. It SHALL use the same active profile, evaluation location and today's ride radius (including today's override) as Today. A change to any of them made on either screen SHALL show on the other.
+The app SHALL offer a Radar tab alongside Today, Week and Alerts. The Radar screen SHALL show a map of the evaluation location and today's ride radius, the verdict of each area of the radius for a selected hour, and a timeline for choosing that hour. It SHALL use the same active profile, evaluation location and ride radius as Today. Like Today, it SHALL show them as text with no control to change them. The rider changes them in Settings, and the change shows on both screens.
 
 #### Scenario: Opening the Radar tab
 - **WHEN** the rider opens the Radar tab at 08:20 with a 25 mi (40 km) radius
 - **THEN** the map shows the evaluation location, the 25 mi (40 km) radius, and each area's verdict for the 08:00 hour
 
-#### Scenario: Profile switched on Today
-- **WHEN** the rider switches the active profile on Today and then opens the Radar tab
+#### Scenario: Profile switched in Settings
+- **WHEN** the rider switches the active profile in Settings and then opens the Radar tab
 - **THEN** the radar's verdicts use the new profile's limits
+
+#### Scenario: No pickers on Radar
+- **WHEN** the rider opens the Radar tab
+- **THEN** it shows the profile, location and radius, and nothing on Radar changes them
 
 ### Requirement: Areas follow the sample points
 The Radar screen SHALL divide the ride radius into one area per sample point in the `weather-data` layout, each covering the part of the radius closer to its own sample point than to any other. An area's verdict SHALL come only from its own sample point. The map SHALL NEVER show a verdict for a place by blending or interpolating between sample points. With a local radius, the screen SHALL show only the evaluation location's verdict.
@@ -69,6 +73,13 @@ Each area's verdict for an hour SHALL be its sample point's hourly verdict as `r
 #### Scenario: Area read aloud
 - **WHEN** VoiceOver focuses the northwest area while 18:00 is selected and that area is Nah for rain
 - **THEN** VoiceOver reads the direction, the hour, "Nah" and rain
+
+### Requirement: Verdict key on the map
+Whenever the map shows ride areas, the map itself SHALL carry a key naming what Ride, Maybe, Nah and Can't tell look like, readable with VoiceOver. The key SHALL be part of the map, not a card after it, so it never moves the map or its timeline, and it SHALL leave the map's layer choices visible and usable.
+
+#### Scenario: Key on the map
+- **WHEN** the rider opens the Radar tab in Quick glance
+- **THEN** the key for Ride, Maybe, Nah and Can't tell is inside the map, and the map's layer choices are still visible and usable
 
 ### Requirement: Temperature on each area
 Each area SHALL show its sample point's forecast air temperature for the selected hour, in the rider's units and whole degrees, next to its verdict and in its spoken description. An area SHALL show no temperature when its forecast lacks one for that hour or is too old to judge that hour. Temperatures SHALL NOT change any verdict.

@@ -24,14 +24,25 @@ public struct RainListing: Sendable, Equatable {
         frames.first { $0 <= time.addingTimeInterval(60) }
     }
 
-    /// The 13 stops of the last hour, oldest first: the newest frame minus 60, 55 … 0 minutes,
-    /// each mapped to the frame it shows (nil when the service has none that old).
-    public var stops: [(time: Date, frame: Date?)] {
-        guard let newest else { return [] }
-        return (0...12).reversed().map { step in
-            let time = newest.addingTimeInterval(-Double(step) * 300)
+    /// How often the services publish a frame.
+    public static let frameInterval: TimeInterval = 5 * 60
+
+    /// The stops of the last hour `step` apart, oldest first: the newest frame minus 60 minutes,
+    /// then every `step` up to the newest, each mapped to the frame it shows (nil when the
+    /// service has none that old). Every 15 minutes gives 5 stops, every hour 2.
+    public func stops(every step: TimeInterval) -> [(time: Date, frame: Date?)] {
+        guard let newest, step > 0 else { return [] }
+        let count = Int((3600 / step).rounded(.down))
+        return (0...count).reversed().map { index in
+            let time = newest.addingTimeInterval(-Double(index) * step)
             return (time, frame(atOrBefore: time))
         }
+    }
+
+    /// The frames storm paths follow cells through: the last 30 minutes, every 5 minutes, newest
+    /// first, whatever step the timeline uses.
+    public var pathFrames: [Date] {
+        stops(every: Self.frameInterval).suffix(7).reversed().compactMap(\.frame)
     }
 }
 

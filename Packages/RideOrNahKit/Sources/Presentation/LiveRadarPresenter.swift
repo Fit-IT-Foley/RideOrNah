@@ -10,8 +10,10 @@ public struct LiveRadarInput: Sendable {
     public var check: RainCheck?
     /// The listing in use. Kept while offline or failing, so frames already loaded stay.
     public var listing: RainListing?
-    /// 0 (60 minutes back) to 12 (the newest frame).
+    /// 0 (60 minutes back) to the newest frame's stop. Past the end means the newest.
     public var stopIndex: Int
+    /// How far apart the stops over the last hour are, as the rider chose.
+    public var step: RadarSettings.Step
     /// Each loaded frame's tiles around the evaluation location, by frame time.
     public var mosaics: [Date: RainMosaic]
     /// The newest frame's cells, followed back through the loaded frames.
@@ -24,13 +26,15 @@ public struct LiveRadarInput: Sendable {
     public var now: Date
 
     public init(
-        check: RainCheck?, listing: RainListing?, stopIndex: Int = 12, mosaics: [Date: RainMosaic] = [:],
+        check: RainCheck?, listing: RainListing?, stopIndex: Int = .max, step: RadarSettings.Step = .minutes15,
+        mosaics: [Date: RainMosaic] = [:],
         tracks: [StormTrack] = [], placeNames: [String: String] = [:], budgetSpent: Bool = false,
         location: GeoCoordinate, radius: RadiusPreset, now: Date
     ) {
         self.check = check
         self.listing = listing
         self.stopIndex = stopIndex
+        self.step = step
         self.mosaics = mosaics
         self.tracks = tracks
         self.placeNames = placeNames
@@ -138,7 +142,7 @@ public struct LiveRadarPresenter: Sendable {
             input.now.timeIntervalSince(newest) <= RainTileCache.lifetime ? newest : nil
         }
         let stops = stops(input, newest: newest)
-        let index = min(max(input.stopIndex, 0), 12)
+        let index = min(max(input.stopIndex, 0), Self.latestIndex(input.step))
         var content = LiveRadarContent(
             eyebrow: "Live radar", answer: RadarClearLine(lead: "", highlight: "", tail: ""), status: nil, noData: nil,
             frame: nil, service: nil, credit: nil, creditLink: nil, stops: stops, summary: "", isPlayable: false,
@@ -195,21 +199,34 @@ public struct LiveRadarPresenter: Sendable {
 
     // MARK: Timeline
 
-    static let ticks: [Int: String] = [0: "−60m", 3: "−45", 6: "−30", 9: "−15", 12: "Latest"]
+    /// The newest frame's stop: the last of the past hour's stops. Stops after it, such as
+    /// forecast hours, would follow it on the same timeline.
+    public static func latestIndex(_ step: RadarSettings.Step) -> Int { Int(3600 / step.seconds) }
+
+    /// `−60m` on the first stop, `Latest` on the newest, and minutes back on the rest: `−45`,
+    /// `−30` and `−15` every 15 minutes, `−30` every 30, none every hour.
+    static func tick(_ index: Int, step: RadarSettings.Step) -> String {
+        let latest = latestIndex(step)
+        if index == latest { return "Latest" }
+        let minutes = (latest - index) * step.rawValue
+        return index == 0 ? "−\(minutes)m" : "−\(minutes)"
+    }
 
     func stops(_ input: LiveRadarInput, newest: Date?) -> [LiveRadarStop] {
+        let step = input.step
         guard let listing = input.listing, newest != nil else {
-            return (0...12).map { index in
+            return (0...Self.latestIndex(step)).map { index in
                 LiveRadarStop(
-                    tick: Self.ticks[index], frame: nil, timeLabel: "No radar", note: "", band: nil, spoken: "No radar")
+                    tick: Self.tick(index, step: step), frame: nil, timeLabel: "No radar", note: "", band: nil,
+                    spoken: "No radar")
             }
         }
         let reach = Self.reach(input.radius)
-        return listing.stops.enumerated().map { index, stop in
-            let isLatest = index == 12
+        return listing.stops(every: step.seconds).enumerated().map { index, stop in
+            let isLatest = index == Self.latestIndex(step)
             guard let frame = stop.frame else {
                 return LiveRadarStop(
-                    tick: Self.ticks[index], frame: nil, timeLabel: formatter.time(stop.time),
+                    tick: Self.tick(index, step: step), frame: nil, timeLabel: formatter.time(stop.time),
                     note: "No frame this far back", band: nil, spoken: "\(formatter.time(stop.time)), no frame")
             }
             let minutes = max(Int((input.now.timeIntervalSince(frame) / 60).rounded(.down)), 0)
@@ -219,7 +236,8 @@ public struct LiveRadarPresenter: Sendable {
                 + (isLatest ? ", latest" : "")
             let band = input.mosaics[frame].map { $0.strongestBand(inRadius: reach, of: input.location) }
             return LiveRadarStop(
-                tick: Self.ticks[index], frame: frame, timeLabel: formatter.time(frame), note: note, band: band,
+                tick: Self.tick(index, step: step), frame: frame, timeLabel: formatter.time(frame), note: note,
+                band: band,
                 spoken: spoken)
         }
     }

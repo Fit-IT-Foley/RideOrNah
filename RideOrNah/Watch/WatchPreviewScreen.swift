@@ -25,7 +25,7 @@
             let results = WatchResults.make(
                 outlook: outlook, fetchedAt: fetchedAt, hasAccess: !forecast.isLocked,
                 profile: preferences.activeProfile, placeName: forecast.place?.name ?? "",
-                radius: preferences.radius(on: forecast.clock(), calendar: forecast.calendar),
+                radius: preferences.radius,
                 formatter: forecast.formatter)
             return presenter.content(results, now: forecast.clock())
         }

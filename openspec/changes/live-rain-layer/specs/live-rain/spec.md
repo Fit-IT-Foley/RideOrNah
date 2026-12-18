@@ -11,25 +11,33 @@ The Radar screen SHALL offer two views:
 - **Quick glance** shows the Ride, Maybe and Nah areas, as `ride-radar` specifies.
 - **Live radar** shows observed precipitation from weather radar over the same map.
 
-Quick glance SHALL draw no rain. The first time Radar opens, it SHALL show Quick glance; after that, it SHALL open on the view the rider last used, across launches. Each view SHALL offer its own map layers and remember them across launches:
+Quick glance SHALL draw no rain. Each time the app starts, Radar SHALL open on the rider's default view: Live radar, unless the rider has chosen Quick glance in Settings. Switching views on the Radar screen SHALL NOT change the default. Choosing a new default in Settings SHALL show that view. Each view SHALL offer its own map layers and remember them across launches:
 - Quick glance: storm paths.
 - Live radar: ride areas and storm paths.
 
 Roads and towns from the base map SHALL always show in both views; roads are not a layer the rider can turn off.
 
-In Live radar, ride areas show each area's outline and its verdict for the current hour over the rain. While ride areas are on, selecting an area SHALL list its reasons for the current hour, as Quick glance does for the selected hour (see `ride-radar`); while they are off, no area reasons are shown. Switching views SHALL stop any playback. Live radar SHALL need access like the rest of the radar: while the radar is locked, Live radar isn't offered and no rain tile is requested.
+In Live radar, ride areas show each area's outline and its verdict for the current hour over the rain, and the map carries the verdict key as Quick glance does (see `ride-radar`). While ride areas are on, selecting an area SHALL list its reasons for the current hour, as Quick glance does for the selected hour (see `ride-radar`); while they are off, no area reasons are shown. Switching views SHALL stop any playback. Live radar SHALL need access like the rest of the radar: while the radar is locked, Live radar isn't offered and no rain tile is requested.
 
-#### Scenario: Radar opens on Quick glance
-- **WHEN** a rider opens the Radar tab for the first time
-- **THEN** Quick glance is shown, no rain is drawn, and no rain tile is requested
+#### Scenario: Radar opens on Live radar
+- **WHEN** a rider with access opens the Radar tab for the first time, at Denver with every rain service working
+- **THEN** Live radar is shown, on the newest observed rain
 
 #### Scenario: Opening Live radar
 - **WHEN** the evaluation location is Denver, every rain service is working, and the rider switches to Live radar
 - **THEN** the map shows the newest observed rain, the time it was observed, and the credit of the service it came from
 
-#### Scenario: Last view remembered
-- **WHEN** the rider switches to Live radar, quits the app, and later opens the Radar tab again
+#### Scenario: Switching views keeps the default
+- **WHEN** the default view is Live radar, and the rider switches to Quick glance, quits the app, and later opens the Radar tab again
 - **THEN** Live radar is shown
+
+#### Scenario: Quick glance as the default view
+- **WHEN** the rider chooses Quick glance as the Radar default view in Settings, with storm paths off in Quick glance, and later starts the app and opens the Radar tab
+- **THEN** Quick glance is shown, no rain is drawn, and no rain tile is requested
+
+#### Scenario: Verdict key in Live radar
+- **WHEN** the rider turns ride areas on in Live radar
+- **THEN** the map carries the key for Ride, Maybe, Nah and Can't tell, and with ride areas off it carries no verdict key
 
 #### Scenario: Layers kept per view
 - **WHEN** the rider turns ride areas on in Live radar, switches to Quick glance and back
@@ -46,6 +54,21 @@ In Live radar, ride areas show each area's outline and its verdict for the curre
 #### Scenario: Live radar while locked
 - **WHEN** a rider without access opens the Radar tab
 - **THEN** Live radar isn't offered and no rain tile is requested
+
+### Requirement: Radar choices in Settings
+Settings SHALL offer a Live radar section with two choices:
+- **Radar default view:** Live radar or Quick glance. Live radar by default.
+- **Time steps:** 15 min, 30 min or 1 hour, how far apart Live radar's stops over the last hour are. 15 min by default.
+
+Changing the time step SHALL stop any playback and show Live radar's timeline on the newest frame with the new stops. These choices SHALL be kept with the rider's preferences on this device and survive relaunches and app updates. Preferences saved before these choices existed, or holding a value this version doesn't know, SHALL load with the defaults and with everything else unchanged.
+
+#### Scenario: Radar choices in Settings
+- **WHEN** a rider who hasn't changed them opens Settings
+- **THEN** the Live radar section offers Radar default view, set to Live radar, and Time steps, set to 15 min, with 30 min and 1 hour also offered
+
+#### Scenario: Radar choices from an older version
+- **WHEN** preferences saved before the Radar choices existed are loaded
+- **THEN** the default view is Live radar, the time step is 15 minutes, and every profile and other setting is unchanged
 
 ### Requirement: Where Live radar is available
 Live radar SHALL be available only where one of its services has radar coverage at the evaluation location, within the 50 US states, Puerto Rico, the US Virgin Islands and Canada. Anywhere else, Live radar SHALL say that it isn't available there and that the ride areas still work, and SHALL request no tiles. The service SHALL be chosen for the evaluation location, not for wherever the rider pans the map. One service SHALL supply the whole map at a time.
@@ -107,17 +130,30 @@ The rider SHALL NOT be able to see a list of services, or pick, order or switch 
 - **THEN** no service was marked as failing, and the first service in order is tried first
 
 ### Requirement: Observed rain over the last hour
-Live radar's rain SHALL be observed precipitation only, never a forecast or an extrapolation. It SHALL open on the newest frame and state the time that frame was observed. Its timeline SHALL cover the last hour in 13 stops 5 minutes apart, from 60 minutes before the newest frame to the newest. Each stop SHALL show the newest frame observed at or before it, and say when that frame was observed and how long ago.
+Live radar's rain SHALL be observed precipitation only, never a forecast or an extrapolation. It SHALL open on the newest frame and state the time that frame was observed. Its timeline SHALL cover the last hour, from 60 minutes before the newest frame to the newest, in stops the rider's chosen time step apart (see "Radar choices in Settings"):
+- every 15 minutes (the default): 5 stops, marked −60m, −45, −30, −15 and Latest
+- every 30 minutes: 3 stops, marked −60m, −30 and Latest
+- every hour: 2 stops, marked −60m and Latest
 
-The rider SHALL be able to move to any stop, and to play the stops as a loop from oldest to newest that pauses on the newest before repeating. Frames older than the newest SHALL be requested only when the rider plays or moves back, or when storm paths need them. Live radar SHALL show only frames whose observation time it knows. Its timeline SHALL be separate from Quick glance's forecast hours. Switching to Live radar SHALL open it on the newest frame.
+Each stop SHALL show the newest frame observed at or before it, and say when that frame was observed and how long ago.
+
+The rider SHALL be able to move to any stop, and to play the stops as a loop from oldest to newest that pauses on the newest before repeating. Frames older than the newest SHALL be requested only for the chosen stops when the rider plays or moves back, or when storm paths need them. A longer step SHALL never request more frames than a shorter one. Live radar SHALL show only frames whose observation time it knows. Its timeline SHALL be separate from Quick glance's forecast hours. Switching to Live radar SHALL open it on the newest frame.
 
 #### Scenario: Live radar opens on the newest frame
 - **WHEN** it is 08:20, the newest frame was observed at 08:15, storm paths are off, and the rider opens Live radar
 - **THEN** the map shows the 08:15 frame, the screen says it was observed at 8:15 AM, and no older frame is requested
 
 #### Scenario: Playing the last hour
-- **WHEN** the newest frame was observed at 08:15 and the rider presses Play
-- **THEN** the frames from 07:15 to 08:15 are requested, and the map steps through the 13 stops from 07:15 to 08:15 and repeats
+- **WHEN** the newest frame was observed at 08:15, the time step is 15 minutes, and the rider presses Play
+- **THEN** the frames at or before 07:15, 07:30, 07:45, 08:00 and 08:15 are requested, and the map steps through those 5 stops and repeats
+
+#### Scenario: Half-hour radar steps
+- **WHEN** the rider chose 30-minute steps and the newest frame was observed at 08:15
+- **THEN** the timeline has 3 stops, 07:15, 07:45 and 08:15, marked −60m, −30 and Latest
+
+#### Scenario: Hourly radar steps
+- **WHEN** the rider chose 1-hour steps, storm paths are off, the newest frame was observed at 08:15, and the rider presses Play
+- **THEN** the timeline has 2 stops marked −60m and Latest, only the 07:15 and 08:15 frames are requested, and the map steps between them
 
 #### Scenario: Moving back half an hour
 - **WHEN** the newest frame was observed at 08:15, it is 08:20, and the rider moves the timeline to the stop 30 minutes back

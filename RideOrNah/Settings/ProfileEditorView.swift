@@ -128,12 +128,25 @@ struct WindowEditor: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            HStack {
-                DatePicker("From", selection: minutes(\.start), displayedComponents: .hourAndMinute)
-                DatePicker("To", selection: minutes(\.end), displayedComponents: .hourAndMinute)
+            Toggle("All day", isOn: allDay)
+            if !window.isAllDay {
+                HStack {
+                    DatePicker("From", selection: minutes(\.start), displayedComponents: .hourAndMinute)
+                    DatePicker("To", selection: minutes(\.end), displayedComponents: .hourAndMinute)
+                }
+                .labelsHidden()
             }
-            .labelsHidden()
         }
+    }
+
+    /// Midnight to midnight, or back to noon–1 PM like a new window.
+    var allDay: Binding<Bool> {
+        Binding(
+            get: { window.isAllDay },
+            set: { on in
+                window.start = on ? 0 : 12 * 60
+                window.end = on ? RideWindow.midnight : 13 * 60
+            })
     }
 
     func minutes(_ keyPath: WritableKeyPath<RideWindow, Int>) -> Binding<Date> {

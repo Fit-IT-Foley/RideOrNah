@@ -139,3 +139,46 @@ struct WatchTests {
         #expect(data.count < 32_000)
     }
 }
+
+struct AllTheTimeTests {
+    static var scene: Scene {
+        var scene = Scene()
+        scene.profile = .defaults(named: "Night owl", style: .allTheTime)
+        scene.now = Scene.at(22)
+        return scene
+    }
+
+    @Test func watchShowsTodayAllDayAtNight() {
+        let scene = Self.scene
+        let content = WatchTests.content(WatchTests.results(scene), at: scene.now)
+        #expect(content.state == .verdict)
+        #expect(content.label == "Today")
+        #expect(content.word == "RIDE")
+        #expect(content.windows.map(\.text) == ["All day"])
+        #expect(content.reason == "Clear around the clock")
+    }
+
+    @Test func widgetShowsTodayAtNight() {
+        let scene = Self.scene
+        let content = WidgetTests.content(scene)
+        #expect(content.state == .verdict)
+        #expect(content.label == "Today")
+        #expect(content.word == "RIDE")
+        #expect(content.days.count == 3)
+    }
+
+    @Test func suggestionsStayInDaylight() {
+        var scene = Self.scene
+        scene.now = Scene.at(6)
+        let tomorrow = scene.outlook[1]
+        #expect(tomorrow.opportunities == [DateInterval(start: Scene.at(day: 1, 6), end: Scene.at(day: 1, 20))])
+    }
+
+    @Test func wholeDayRangesReadAllDay() {
+        let formatter = Self.scene.formatter
+        let day = DateInterval(start: Scene.at(day: 1, 0), end: Scene.at(day: 2, 0))
+        #expect(formatter.timeRange(day) == "all day")
+        #expect(formatter.windowRange(day) == "All day")
+        #expect(formatter.windowRange(DateInterval(start: Scene.at(7), end: Scene.at(9))) == "7–9 AM")
+    }
+}

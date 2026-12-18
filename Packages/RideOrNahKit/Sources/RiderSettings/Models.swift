@@ -42,9 +42,10 @@ public enum UnitPreference: String, Sendable, Codable, CaseIterable {
 }
 
 /// Riding-style presets offered in setup. Anytime has no windows, so every day is judged on
-/// daylight hours.
+/// daylight hours. 24/7 has a midnight-to-midnight window every day, so every hour is judged,
+/// darkness included.
 public enum RidingStyle: String, Sendable, Codable, CaseIterable {
-    case commute, weekends, anytime
+    case commute, weekends, anytime, allTheTime
 
     public var windows: [RideWindow] {
         switch self {
@@ -58,6 +59,8 @@ public enum RidingStyle: String, Sendable, Codable, CaseIterable {
             return [RideWindow(weekdays: [1, 7], from: (9, 0), to: (17, 0))]
         case .anytime:
             return []
+        case .allTheTime:
+            return [.allDay()]
         }
     }
 }
@@ -109,12 +112,6 @@ public struct ResolvedLocation: Sendable, Equatable {
     }
 }
 
-/// Today's radius override, valid only on the local day it was set.
-public struct TodayRadius: Sendable, Codable, Equatable {
-    public var day: String
-    public var radius: RadiusPreset
-}
-
 public struct RiderProfile: Sendable, Codable, Equatable, Identifiable {
     public var id: UUID
     public var name: String
@@ -160,7 +157,6 @@ public struct Preferences: Sendable, Codable, Equatable {
     public var backgroundSource: BackgroundSource?
     public var unitPreference: UnitPreference
     public var syncEnabled: Bool
-    public var todayRadius: TodayRadius?
     /// When anything outside the profiles last changed.
     public var sharedModifiedAt: Date
     /// Deleted profiles and when, so another device's copy doesn't bring them back.
@@ -169,6 +165,9 @@ public struct Preferences: Sendable, Codable, Equatable {
     public var notifications: NotificationSettings
     /// Ride suggestions with Add to Calendar in the outlook. Off until the rider opts in.
     public var rideSuggestions: Bool
+    /// The Radar's default view and Live radar's time steps. Added after version 1, so older saves
+    /// load with the defaults. Stays on this device.
+    public var radar: RadarSettings
 
     public init(firstProfile: RiderProfile, now: Date = Date()) {
         schemaVersion = Self.schemaVersion
@@ -180,21 +179,22 @@ public struct Preferences: Sendable, Codable, Equatable {
         backgroundSource = nil
         unitPreference = .automatic
         syncEnabled = true
-        todayRadius = nil
         sharedModifiedAt = now
         deletedProfiles = [:]
         notifications = NotificationSettings()
         rideSuggestions = false
+        radar = RadarSettings()
     }
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, profiles, activeProfileID, recentProfileIDs, savedLocations, evaluationLocation
-        case backgroundSource, unitPreference, syncEnabled, todayRadius, sharedModifiedAt, deletedProfiles
-        case notifications, rideSuggestions
+        case backgroundSource, unitPreference, syncEnabled, sharedModifiedAt, deletedProfiles
+        case notifications, rideSuggestions, radar
     }
 
     /// Fields added after version 1 are optional when reading, so preferences saved by any earlier
-    /// version still load.
+    /// version still load. Earlier versions also saved a today-only radius under "todayRadius";
+    /// it's no longer read, so the profile's radius applies.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
@@ -206,12 +206,48 @@ public struct Preferences: Sendable, Codable, Equatable {
         backgroundSource = try container.decodeIfPresent(BackgroundSource.self, forKey: .backgroundSource)
         unitPreference = try container.decode(UnitPreference.self, forKey: .unitPreference)
         syncEnabled = try container.decode(Bool.self, forKey: .syncEnabled)
-        todayRadius = try container.decodeIfPresent(TodayRadius.self, forKey: .todayRadius)
         sharedModifiedAt = try container.decode(Date.self, forKey: .sharedModifiedAt)
         deletedProfiles = try container.decode([UUID: Date].self, forKey: .deletedProfiles)
         notifications =
             try container.decodeIfPresent(NotificationSettings.self, forKey: .notifications) ?? NotificationSettings()
         rideSuggestions = try container.decodeIfPresent(Bool.self, forKey: .rideSuggestions) ?? false
+        radar = (try? container.decodeIfPresent(RadarSettings.self, forKey: .radar)) ?? RadarSettings()
+    }
+}
+
+/// The Radar's choices in Settings: the view it opens on, and how far apart Live radar's stops
+/// over the last hour are.
+public struct RadarSettings: Sendable, Codable, Equatable {
+    public enum View: String, Sendable, Codable, CaseIterable {
+        case live, glance
+    }
+
+    /// The gap between Live radar's stops. Fewer stops load fewer frames.
+    public enum Step: Int, Sendable, Codable, CaseIterable {
+        case minutes15 = 15
+        case minutes30 = 30
+        case hour = 60
+
+        public var seconds: TimeInterval { Double(rawValue) * 60 }
+    }
+
+    public var defaultView: View
+    public var liveStep: Step
+
+    public init(defaultView: View = .live, liveStep: Step = .minutes15) {
+        self.defaultView = defaultView
+        self.liveStep = liveStep
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case defaultView, liveStep
+    }
+
+    /// A missing or unknown value falls back to its default, so a save from any version loads.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        defaultView = (try? container.decodeIfPresent(View.self, forKey: .defaultView)) ?? .live
+        liveStep = (try? container.decodeIfPresent(Step.self, forKey: .liveStep)) ?? .minutes15
     }
 }
 

@@ -46,6 +46,7 @@ public struct OutlookPresenter: Sendable {
             default: return "Forecast missing"
             }
         case .ride?:
+            if day.isAllDay(calendar: formatter.calendar) { return "Clear around the clock" }
             return day.hasNoScheduledWindow && !profile.windows.isEmpty
                 ? "No ride window scheduled · clear in daylight" : "Clear for all your ride windows"
         default:
@@ -105,7 +106,7 @@ public struct DayDetailPresenter: Sendable {
             uniquingKeysWith: { first, _ in first })
         let sections = day.windows.filter { !$0.isEnded }.map { window in
             HourSection(
-                title: formatter.timeRange(window.interval), verdict: window.verdict,
+                title: formatter.windowRange(window.interval), verdict: window.verdict,
                 hours: window.evaluatedHours.map { hour in
                     let values = center[hour]
                     func show<T>(_ value: T?, _ format: (T) -> String) -> String { value.map(format) ?? "—" }

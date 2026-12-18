@@ -10,9 +10,9 @@ Riders want to see where it's actually raining right now, not just what the fore
   - **Quick glance** is the existing Ride, Maybe and Nah map. Its hour slider moves inside the map and gains a Play button that steps through the hours.
   - **Live radar** shows observed rain from weather radar over the same map.
 
-  Radar opens on Quick glance the first time, then on the view the rider last used. Velocity (Doppler wind) is wanted, but it moves to its own change once a free source is checked.
+  Radar opens on Live radar, or on the default view the rider picks in Settings (TestFlight feedback, 16 Dec; it first opened on Quick glance, then on the last view used). Velocity (Doppler wind) is wanted, but it moves to its own change once a free source is checked.
 - **Map layers per view**, each view remembering its own: Ride areas (Live radar only: area outlines and verdict pills over the rain), Storm paths, and Roads.
-- **The last hour of rain.** Live radar opens on the newest frame and states when it was observed. Its slider covers the last hour in 13 stops 5 minutes apart, and Play loops through them. Older frames load only when the rider plays or drags back, or when storm paths need them.
+- **The last hour of rain.** Live radar opens on the newest frame and states when it was observed. Its slider covers the last hour in stops 15 minutes apart, or 30 or 60 as the rider picks in Settings (TestFlight feedback, 16 Dec; it had 13 stops 5 minutes apart), and Play loops through them. Older frames load only when the rider plays or drags back, or when storm paths need them.
 - **Storm paths, labelled as estimates.** The phone tracks storm cells (rain of at least moderate strength) across the frames. For each cell that has moved, it draws where the cell could be in the next 30 minutes, with a mark at 15 minutes. That is an estimate, the only one on the screen, and it's labelled as such. Observed rain and estimates never change a verdict.
 - **Near you, in words.** An answer line and a "Near you" list say what's near: the rain at the rider's place, and up to three storm cells by strength, distance, direction, place name and movement. For example: "Light rain here. Heavy 13 mi NW, moving east."
 - **Real radar colors and a key.** Every service is drawn on one 8-band scale (15 to 60+ dBZ), with Canada's rain rates converted onto it. A key explains each strength in rider terms, with rain rates in the rider's units, and explains storm paths.
@@ -97,7 +97,7 @@ Riders want to see where it's actually raining right now, not just what the fore
     - Velocity researched now, as its own change.
     - The Quick glance changes folded into this change.
 - **Chosen in this proposal:**
-  - Radar opens on Quick glance the first time, which covers "off until turned on".
+  - Radar opens on Quick glance the first time, which covers "off until turned on". Changed after TestFlight feedback on 16 Dec: Radar opens on Live radar unless the rider picks Quick glance as the default in Settings.
   - Frames older than 2 hours are hidden.
   - A failed service rests for 15 minutes.
   - Storm paths need a cell tracked across at least 3 frames over at least 10 minutes.

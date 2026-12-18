@@ -19,6 +19,38 @@ struct PreferencesStoreTests {
         #expect(harness.store().load() == SettingsFixtures.v1)
     }
 
+    // Scenario: live-rain: Radar choices from an older version
+    @Test("Radar choices from an older version")
+    func radarChoicesFromAnOlderVersion() throws {
+        let harness = StoreHarness()
+        defer { harness.tearDown() }
+        harness.defaults.set(Data(Self.v1JSON.utf8), forKey: PreferencesStore.preferencesKey)
+        let loaded = try #require(harness.store().load())
+        #expect(loaded.radar == RadarSettings(defaultView: .live, liveStep: .minutes15))
+        #expect(loaded == SettingsFixtures.v1)
+        // A value this version doesn't know falls back to its default, not the whole save.
+        var json = Self.v1JSON.trimmingCharacters(in: .whitespacesAndNewlines)
+        json.removeLast()
+        json += #","radar":{"defaultView":"satellite","liveStep":5}}"#
+        harness.defaults.set(Data(json.utf8), forKey: PreferencesStore.preferencesKey)
+        let unknown = try #require(harness.store().load())
+        #expect(unknown.radar == RadarSettings())
+        #expect(unknown.profiles == SettingsFixtures.v1.profiles)
+    }
+
+    @Test func radarChoicesSaveOnThisDeviceOnly() throws {
+        let harness = StoreHarness()
+        defer { harness.tearDown() }
+        let cloud = FakeCloud()
+        let store = harness.store(cloud: cloud)
+        var preferences = SettingsFixtures.v1
+        preferences.radar = RadarSettings(defaultView: .glance, liveStep: .hour)
+        store.save(preferences)
+        #expect(store.load()?.radar == RadarSettings(defaultView: .glance, liveStep: .hour))
+        let uploaded = cloud.keys.compactMap { cloud.data(forKey: $0).flatMap { String(data: $0, encoding: .utf8) } }
+        #expect(!uploaded.contains { $0.contains("liveStep") })
+    }
+
     @Test func savesAndLoadsLocally() {
         let harness = StoreHarness()
         defer { harness.tearDown() }

@@ -7,7 +7,8 @@ import VerdictEngine
 import WeatherData
 
 /// Fetches forecasts for the rider's place and radius, evaluates them with the active profile,
-/// and keeps the result current: on appear, on pull to refresh, when choices change, at midnight.
+/// and keeps the result current: on appear, every 30 minutes on screen, on pull to refresh, when
+/// choices change, at midnight.
 @Observable
 final class ForecastController {
     enum Source: Equatable {
@@ -32,6 +33,8 @@ final class ForecastController {
     private(set) var attribution = WeatherAttributionInfo.fixture
     /// True without a subscription: nothing is fetched or shown, and settings stay editable.
     private(set) var isLocked = false
+    /// When the last refresh started, for the on-screen cadence.
+    private(set) var lastAttempt: Date?
 
     let app: AppModel
     let source: Source
@@ -125,6 +128,7 @@ final class ForecastController {
 
     /// Fetches what's needed for `purpose` (cached data is reused within its interval) and evaluates.
     func refresh(_ purpose: RefreshPurpose) async {
+        lastAttempt = clock()
         guard let preferences = app.preferences, !isLocked else { return }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -154,6 +158,22 @@ final class ForecastController {
             let live = try? await WeatherAttributionInfo.live()
         {
             attribution = live
+        }
+    }
+
+    /// While the app is on screen: refreshes under the foreground rule whenever `ForegroundCadence`
+    /// says one is due, right away when the forecast went stale while the app was away, and then
+    /// every 30 minutes. Budget and rest apply as to any refresh. Returns when its task is cancelled,
+    /// which happens when the app leaves the foreground.
+    func keepFresh(sleep: (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) }) async {
+        while !Task.isCancelled {
+            let now = clock()
+            let due = ForegroundCadence.nextRefresh(fetchedAt: snapshot?.fetchedAt, lastAttempt: lastAttempt, now: now)
+            if due > now {
+                do { try await sleep(due.timeIntervalSince(now)) } catch { return }
+                continue
+            }
+            await refresh(.foreground)
         }
     }
 

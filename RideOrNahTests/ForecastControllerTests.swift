@@ -148,4 +148,103 @@ struct ForecastControllerTests {
         controller.evaluate()
         #expect(controller.radar?.hours.first?.areas.allSatisfy { $0.verdict == .ride } == true)
     }
+
+    // MARK: On-screen cadence
+
+    /// Runs `keepFresh` with a sleep that moves the clock instead of waiting, and stops it (as
+    /// leaving the foreground would) once the clock would pass `until`. Returns every refresh start.
+    static func onScreen(
+        _ controller: ForecastController, clock: MovableClock, until end: Date
+    ) async -> [Date] {
+        var starts: [Date] = []
+        var seen = controller.lastAttempt
+        await controller.keepFresh { seconds in
+            if let attempt = controller.lastAttempt, attempt != seen {
+                starts.append(attempt)
+                seen = attempt
+            }
+            let next = clock.now.addingTimeInterval(seconds)
+            guard next <= end else { throw CancellationError() }
+            clock.set(next)
+        }
+        return starts
+    }
+
+    // Scenario: weather-data: Open for an hour
+    @Test("Open for an hour")
+    func openForAnHour() async {
+        let clock = MovableClock(Self.monday(8))
+        let (controller, _) = Self.controller(clock: clock)
+        await controller.refresh(.foreground)
+        #expect(controller.snapshot?.fetchedAt == Self.monday(8))
+        let starts = await Self.onScreen(controller, clock: clock, until: Self.monday(9, 5))
+        #expect(starts == [Self.monday(8, 30), Self.monday(9)])
+        #expect(controller.snapshot?.fetchedAt == Self.monday(9))
+        #expect(controller.snapshot?.samples.count == 9)
+    }
+
+    // Scenario: weather-data: Back on screen soon after a fetch
+    @Test("Back on screen soon after a fetch")
+    func backOnScreenSoonAfterAFetch() async {
+        let clock = MovableClock(Self.monday(8))
+        let (controller, _) = Self.controller(clock: clock)
+        await controller.refresh(.foreground)
+        clock.set(Self.monday(8, 20))
+        let starts = await Self.onScreen(controller, clock: clock, until: Self.monday(8, 35))
+        #expect(starts == [Self.monday(8, 30)])
+        #expect(controller.snapshot?.fetchedAt == Self.monday(8, 30))
+    }
+
+    // Scenario: weather-data: Back on screen after the forecast went stale
+    @Test("Back on screen after the forecast went stale")
+    func backOnScreenAfterTheForecastWentStale() async {
+        let clock = MovableClock(Self.monday(8))
+        let (controller, _) = Self.controller(clock: clock)
+        await controller.refresh(.foreground)
+        clock.set(Self.monday(8, 40))
+        let starts = await Self.onScreen(controller, clock: clock, until: Self.monday(8, 45))
+        #expect(starts == [Self.monday(8, 40)])
+        #expect(controller.snapshot?.fetchedAt == Self.monday(8, 40))
+    }
+
+    // Scenario: weather-data: On screen while WeatherKit rests
+    @Test("On screen while WeatherKit rests")
+    func onScreenWhileWeatherKitRests() async {
+        let clock = MovableClock(Self.monday(9))
+        let model = AppModel.preview()
+        let suite = "controller-cadence-rest-\(UUID().uuidString)"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let rest = ServiceRest(suiteName: suite)
+        // WeatherKit gave a retry time past the end of the test, so nothing here reaches it.
+        rest.recordFailure(.serviceUnavailable, now: Self.monday(8, 55), retryAfter: Self.monday(11))
+        let directory = FileManager.default.temporaryDirectory.appending(path: "CadenceRest-\(UUID().uuidString)")
+        let controller = ForecastController(
+            app: model, source: .live, clock: clock.function, cache: ForecastCache(directory: directory), budget: nil,
+            rest: rest)
+        await controller.refresh(.foreground)
+        let starts = await Self.onScreen(controller, clock: clock, until: Self.monday(10, 5))
+        #expect(starts == [Self.monday(9, 30), Self.monday(10)])
+        #expect(controller.snapshot?.networkRequests == 0)
+        #expect(controller.snapshot?.outcome == .serviceUnavailable)
+    }
+
+    // Scenario: weather-data: Away or without access
+    @Test("Away or without access")
+    func awayOrWithoutAccess() async {
+        let clock = MovableClock(Self.monday(8))
+        let (controller, _) = Self.controller(clock: clock)
+        await controller.refresh(.foreground)
+        // Leaving the foreground cancels the on-screen task: no refresh, however long it's away.
+        let task = Task { await controller.keepFresh() }
+        task.cancel()
+        await task.value
+        clock.set(Self.monday(10))
+        #expect(controller.lastAttempt == Self.monday(8))
+        #expect(controller.snapshot?.fetchedAt == Self.monday(8))
+        // Without a subscription, the timer comes round but fetches nothing.
+        controller.setLocked(true)
+        let starts = await Self.onScreen(controller, clock: clock, until: Self.monday(11, 5))
+        #expect(starts == [Self.monday(10), Self.monday(10, 30), Self.monday(11)])
+        #expect(controller.snapshot == nil)
+    }
 }

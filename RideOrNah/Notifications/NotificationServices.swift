@@ -110,13 +110,20 @@ final class LiveNotificationCenter: NotificationCentering {
 enum BackgroundRefresh {
     static var identifier: String { (Bundle.main.bundleIdentifier ?? "rideornah") + ".refresh" }
     /// How long before the next notification to ask iOS for a refresh.
-    static let lead: TimeInterval = 90 * 60
+    static let lead: TimeInterval = 15 * 60
 
     static func earliestBegin(beforeNotificationAt fire: Date) -> Date { fire.addingTimeInterval(-lead) }
 
-    static func schedule(beforeNotificationAt fire: Date) {
+    /// The refresh start for the first notification whose refresh time hasn't come yet. Once a
+    /// notification's refresh time has passed, the next one is asked for, so each notification gets
+    /// at most one background refresh.
+    static func nextBegin(fireDates: [Date], now: Date) -> Date? {
+        fireDates.map(earliestBegin(beforeNotificationAt:)).filter { $0 > now }.min()
+    }
+
+    static func schedule(earliestBegin: Date) {
         let request = BGAppRefreshTaskRequest(identifier: identifier)
-        request.earliestBeginDate = earliestBegin(beforeNotificationAt: fire)
+        request.earliestBeginDate = earliestBegin
         try? BGTaskScheduler.shared.submit(request)
     }
 }

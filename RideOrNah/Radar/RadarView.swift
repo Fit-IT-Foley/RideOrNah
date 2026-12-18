@@ -32,7 +32,7 @@ struct RadarView: View {
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
                 if let preferences = model.preferences {
-                    PlaceChips(preferences: preferences, identifierPrefix: "radar")
+                    RidingLine(preferences: preferences, identifier: "radar.riding")
                 }
                 if forecast.isLocked {
                     LockedCard(title: "Radar")
@@ -76,7 +76,7 @@ struct RadarView: View {
     }
 
     var radius: RadiusPreset {
-        model.preferences?.radius(on: forecast.clock(), calendar: forecast.calendar) ?? .km40
+        model.preferences?.radius ?? .km40
     }
 
     func updateRain() {

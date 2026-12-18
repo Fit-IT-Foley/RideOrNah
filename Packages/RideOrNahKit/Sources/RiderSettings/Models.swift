@@ -109,12 +109,6 @@ public struct ResolvedLocation: Sendable, Equatable {
     }
 }
 
-/// Today's radius override, valid only on the local day it was set.
-public struct TodayRadius: Sendable, Codable, Equatable {
-    public var day: String
-    public var radius: RadiusPreset
-}
-
 public struct RiderProfile: Sendable, Codable, Equatable, Identifiable {
     public var id: UUID
     public var name: String
@@ -160,7 +154,6 @@ public struct Preferences: Sendable, Codable, Equatable {
     public var backgroundSource: BackgroundSource?
     public var unitPreference: UnitPreference
     public var syncEnabled: Bool
-    public var todayRadius: TodayRadius?
     /// When anything outside the profiles last changed.
     public var sharedModifiedAt: Date
     /// Deleted profiles and when, so another device's copy doesn't bring them back.
@@ -180,7 +173,6 @@ public struct Preferences: Sendable, Codable, Equatable {
         backgroundSource = nil
         unitPreference = .automatic
         syncEnabled = true
-        todayRadius = nil
         sharedModifiedAt = now
         deletedProfiles = [:]
         notifications = NotificationSettings()
@@ -189,12 +181,13 @@ public struct Preferences: Sendable, Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case schemaVersion, profiles, activeProfileID, recentProfileIDs, savedLocations, evaluationLocation
-        case backgroundSource, unitPreference, syncEnabled, todayRadius, sharedModifiedAt, deletedProfiles
+        case backgroundSource, unitPreference, syncEnabled, sharedModifiedAt, deletedProfiles
         case notifications, rideSuggestions
     }
 
     /// Fields added after version 1 are optional when reading, so preferences saved by any earlier
-    /// version still load.
+    /// version still load. Earlier versions also saved a today-only radius under "todayRadius";
+    /// it's no longer read, so the profile's radius applies.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
@@ -206,7 +199,6 @@ public struct Preferences: Sendable, Codable, Equatable {
         backgroundSource = try container.decodeIfPresent(BackgroundSource.self, forKey: .backgroundSource)
         unitPreference = try container.decode(UnitPreference.self, forKey: .unitPreference)
         syncEnabled = try container.decode(Bool.self, forKey: .syncEnabled)
-        todayRadius = try container.decodeIfPresent(TodayRadius.self, forKey: .todayRadius)
         sharedModifiedAt = try container.decode(Date.self, forKey: .sharedModifiedAt)
         deletedProfiles = try container.decode([UUID: Date].self, forKey: .deletedProfiles)
         notifications =

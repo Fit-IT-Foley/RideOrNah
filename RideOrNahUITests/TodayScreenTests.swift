@@ -62,4 +62,36 @@ final class TodayScreenTests: XCTestCase {
         XCTAssertTrue(mark.exists)
         XCTAssertTrue(link.exists)
     }
+
+    // Scenario: verdict-display: No pickers on Today
+    @MainActor
+    func testTodayShowsProfilePlaceAndRadiusWithoutPickers() throws {
+        let app = try launch()
+        let riding = app.descendants(matching: .any)["today.riding"]
+        XCTAssertTrue(riding.waitForExistence(timeout: 15))
+        XCTAssertEqual(riding.label, "My Bike, Current location, 25 mi. Change them in Settings.")
+        XCTAssertEqual(app.buttons.matching(identifier: "today.riding").count, 0)
+        for chip in ["today.profileChip", "today.placeChip", "today.radiusChip"] {
+            XCTAssertFalse(app.buttons[chip].exists, chip)
+        }
+    }
+
+    // Scenario: verdict-display: Choosing the radius in Settings
+    @MainActor
+    func testChoosingTheRadiusInSettingsShowsOnToday() throws {
+        let app = try launch()
+        let riding = app.descendants(matching: .any)["today.riding"]
+        XCTAssertTrue(riding.waitForExistence(timeout: 15))
+        app.buttons["root.settings"].tap()
+        let radius = app.buttons["settings.riding.radius"]
+        XCTAssertTrue(radius.waitForExistence(timeout: 15))
+        radius.tap()
+        let local = app.buttons["Local"]
+        XCTAssertTrue(local.waitForExistence(timeout: 10))
+        local.tap()
+        app.navigationBars.buttons["Done"].tap()
+        let changed = NSPredicate(format: "label == %@", "My Bike, Current location, Local. Change them in Settings.")
+        expectation(for: changed, evaluatedWith: riding)
+        waitForExpectations(timeout: 10)
+    }
 }

@@ -25,30 +25,31 @@ struct LocationTests {
         #expect(preferences.activeProfile.radius.metres == 40_000)
     }
 
-    // Scenario: ride-locations: Long ride today
-    @Test("Long ride today")
-    func longRideToday() {
+    // Scenario: ride-locations: Changing the radius in Settings
+    @Test("Changing the radius in Settings")
+    func changingTheRadiusInSettings() {
         var preferences = SettingsFixtures.preferences()
-        let today = SettingsFixtures.morning
-        let tomorrow = SettingsFixtures.calendar.date(byAdding: .day, value: 1, to: today)!
-        preferences.setTodayRadius(.km160, now: today, calendar: SettingsFixtures.calendar)
-        #expect(
-            preferences.radius(on: today.addingTimeInterval(12 * 3600), calendar: SettingsFixtures.calendar) == .km160)
-        #expect(preferences.radius(on: tomorrow, calendar: SettingsFixtures.calendar) == .km40)
-        #expect(preferences.activeProfile.radius == .km40)
+        let before = preferences.activeProfile.modifiedAt
+        preferences.setRadius(.km160, now: SettingsFixtures.morning.addingTimeInterval(60))
+        #expect(preferences.activeProfile.radius == .km160)
+        #expect(preferences.radius == .km160)
+        #expect(preferences.evaluationSettings.radius == .km160)
+        // Saved with the profile, so it syncs like any other profile edit.
+        #expect(preferences.activeProfile.modifiedAt > before)
     }
 
-    // Scenario: ride-locations: Midnight reset
-    @Test("Midnight reset")
-    func midnightReset() {
-        var preferences = SettingsFixtures.preferences()
-        preferences.setTodayRadius(.km16, now: SettingsFixtures.morning, calendar: SettingsFixtures.calendar)
-        let midnight = SettingsFixtures.calendar.date(
-            byAdding: .day, value: 1, to: SettingsFixtures.calendar.startOfDay(for: SettingsFixtures.morning))!
-        preferences.clearExpiredOverrides(now: midnight.addingTimeInterval(-1), calendar: SettingsFixtures.calendar)
-        #expect(preferences.todayRadius != nil)
-        preferences.clearExpiredOverrides(now: midnight, calendar: SettingsFixtures.calendar)
-        #expect(preferences.todayRadius == nil)
+    // Scenario: ride-locations: Radius saved by an earlier version
+    @Test("Radius saved by an earlier version")
+    func radiusSavedByAnEarlierVersion() throws {
+        let original = SettingsFixtures.preferences()
+        var json = try #require(
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode(original)) as? [String: Any])
+        // Earlier versions kept a today-only radius; it's ignored now.
+        json["todayRadius"] = ["day": "2026-06-08", "radius": RadiusPreset.km160.rawValue]
+        let data = try JSONSerialization.data(withJSONObject: json)
+        let loaded = try JSONDecoder().decode(Preferences.self, from: data)
+        #expect(loaded == original)
+        #expect(loaded.radius == .km40)
     }
 
     // Scenario: ride-locations: Adding Home by search

@@ -32,9 +32,9 @@ final class SetupTests: XCTestCase {
         let skip = app.buttons["firstRun.notifications.skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 15))
         skip.tap()
-        let profile = app.buttons["today.profileChip"]
-        XCTAssertTrue(profile.waitForExistence(timeout: 10))
-        XCTAssertEqual(profile.label, "Profile: My Bike. Change profile")
+        let riding = app.descendants(matching: .any)["today.riding"]
+        XCTAssertTrue(riding.waitForExistence(timeout: 10))
+        XCTAssertTrue(riding.label.hasPrefix("My Bike, "))
     }
 
     // Scenario: rider-profiles: Turning factors off during setup

@@ -108,33 +108,19 @@ extension Preferences {
 
     // MARK: Radius
 
-    /// Today's override if it was set today, else the active profile's default.
-    public func radius(on date: Date, calendar: Calendar) -> RadiusPreset {
-        if let override = todayRadius, override.day == Self.dayString(date, calendar: calendar) {
-            return override.radius
-        }
-        return activeProfile.radius
+    /// The active profile's radius, which every verdict, notification and widget uses. There is
+    /// no today-only radius: the rider changes it in Settings.
+    public var radius: RadiusPreset { activeProfile.radius }
+
+    /// Sets the active profile's radius, as Settings does.
+    public mutating func setRadius(_ radius: RadiusPreset, now: Date = Date()) {
+        var profile = activeProfile
+        profile.radius = radius
+        update(profile, now: now)
     }
 
-    public mutating func setTodayRadius(_ radius: RadiusPreset, now: Date, calendar: Calendar) {
-        todayRadius = TodayRadius(day: Self.dayString(now, calendar: calendar), radius: radius)
-        sharedModifiedAt = now
-    }
-
-    /// Clears an override from an earlier day. Call when the local date changes.
-    public mutating func clearExpiredOverrides(now: Date, calendar: Calendar) {
-        if let override = todayRadius, override.day != Self.dayString(now, calendar: calendar) {
-            todayRadius = nil
-        }
-    }
-
-    /// The active profile and today's radius, which every verdict is evaluated with.
-    public func evaluationSettings(now: Date, calendar: Calendar) -> (profile: ProfileSnapshot, radius: RadiusPreset) {
-        (activeProfile.snapshot, radius(on: now, calendar: calendar))
-    }
-
-    static func dayString(_ date: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    /// The active profile and its radius, which every verdict is evaluated with.
+    public var evaluationSettings: (profile: ProfileSnapshot, radius: RadiusPreset) {
+        (activeProfile.snapshot, radius)
     }
 }

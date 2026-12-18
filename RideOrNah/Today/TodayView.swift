@@ -11,17 +11,12 @@ struct TodayView: View {
     @State private var showsSettings = false
     @ScaledMetric(relativeTo: .largeTitle) private var verdictSize = 150
 
-    enum Picker: String, Identifiable {
-        case profile, place, radius
-        var id: String { rawValue }
-    }
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 if let preferences = model.preferences {
-                    PlaceChips(preferences: preferences, identifierPrefix: "today")
+                    RidingLine(preferences: preferences, identifier: "today.riding")
                 }
                 AddedRideNotices()
                 if forecast.isLocked {
@@ -78,7 +73,7 @@ struct TodayView: View {
 
     var radiusLabel: String {
         guard let preferences = model.preferences else { return "" }
-        return preferences.radius(on: forecast.clock(), calendar: forecast.calendar)
+        return preferences.radius
             .label(in: preferences.unitPreference.resolved())
     }
 

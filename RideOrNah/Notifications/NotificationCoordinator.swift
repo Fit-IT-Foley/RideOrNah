@@ -70,7 +70,7 @@ final class NotificationCoordinator {
             var results = WatchResults.make(
                 outlook: outlook, fetchedAt: fetchedAt, hasAccess: true, profile: preferences.activeProfile,
                 placeName: evaluation.place.name,
-                radius: preferences.radius(on: forecast.clock(), calendar: forecast.calendar),
+                radius: preferences.radius,
                 formatter: forecast.formatter)
             results.attributionMarkURL = forecast.attribution.darkMarkURL
             results.attributionLegalURL = forecast.attribution.legalPageURL

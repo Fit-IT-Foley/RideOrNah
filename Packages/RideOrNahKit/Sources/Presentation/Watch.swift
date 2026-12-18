@@ -188,7 +188,7 @@ public struct WatchPresenter: Sendable {
             state: .verdict, label: label, verdict: verdict, word: nil, reason: day.summary,
             windows: remaining.map {
                 WatchContent.Window(
-                    text: formatter.timeRange(DateInterval(start: $0.start, end: $0.end)), verdict: $0.verdict,
+                    text: formatter.windowRange(DateInterval(start: $0.start, end: $0.end)), verdict: $0.verdict,
                     reason: $0.reason)
             },
             reasons: Self.unique(remaining.compactMap(\.reason)), directionText: day.directionText,

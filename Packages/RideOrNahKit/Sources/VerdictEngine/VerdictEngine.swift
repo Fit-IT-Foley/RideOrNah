@@ -110,7 +110,12 @@ struct Evaluator {
             evaluation.windows = [evaluateWindow(daylight, hours: hours, isEnded: false)]
         } else {
             evaluation.windows = windowIntervals.map { window in
-                evaluateWindow(window, hours: hourStarts(in: window), isEnded: isToday && window.end <= input.now)
+                // A window covering the whole day counts only the hours still ahead today, like daylight.
+                let wholeDay = window.start <= day && window.end >= (nextDay(after: day) ?? window.end)
+                let hours = hourStarts(in: window).filter {
+                    !(isToday && wholeDay) || $0.addingTimeInterval(3600) > input.now
+                }
+                return evaluateWindow(window, hours: hours, isEnded: isToday && window.end <= input.now)
             }
             if evaluation.windows.allSatisfy(\.isEnded) {
                 evaluation.status = .noRideWindowsRemaining
@@ -281,10 +286,18 @@ struct Evaluator {
         guard window.end > window.start,
             let start = calendar.date(
                 bySettingHour: window.start / 60, minute: window.start % 60, second: 0, of: day),
-            let end = calendar.date(bySettingHour: window.end / 60, minute: window.end % 60, second: 0, of: day),
+            let end =
+                window.end >= RideWindow.midnight
+                ? nextDay(after: day)
+                : calendar.date(bySettingHour: window.end / 60, minute: window.end % 60, second: 0, of: day),
             end > start
         else { return nil }
         return DateInterval(start: start, end: end)
+    }
+
+    /// The midnight that ends `day`.
+    func nextDay(after day: Date) -> Date? {
+        calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day))
     }
 
     func daylight(on day: Date) -> DateInterval? {

@@ -56,6 +56,7 @@ private struct StyleStep: View {
             option(.commute, "Commute", "Weekdays, 7–9 AM and 4–6 PM")
             option(.weekends, "Weekends", "Saturday and Sunday, 9 AM–5 PM")
             option(.anytime, "Anytime", "Every day, sunrise to sunset")
+            option(.allTheTime, "24/7", "Every hour of every day, darkness included")
         }
     }
 

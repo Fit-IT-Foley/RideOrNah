@@ -42,9 +42,10 @@ public enum UnitPreference: String, Sendable, Codable, CaseIterable {
 }
 
 /// Riding-style presets offered in setup. Anytime has no windows, so every day is judged on
-/// daylight hours.
+/// daylight hours. 24/7 has a midnight-to-midnight window every day, so every hour is judged,
+/// darkness included.
 public enum RidingStyle: String, Sendable, Codable, CaseIterable {
-    case commute, weekends, anytime
+    case commute, weekends, anytime, allTheTime
 
     public var windows: [RideWindow] {
         switch self {
@@ -58,6 +59,8 @@ public enum RidingStyle: String, Sendable, Codable, CaseIterable {
             return [RideWindow(weekdays: [1, 7], from: (9, 0), to: (17, 0))]
         case .anytime:
             return []
+        case .allTheTime:
+            return [.allDay()]
         }
     }
 }

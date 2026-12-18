@@ -31,6 +31,18 @@ struct NotificationPlannerTests {
         #expect(first?.body.hasPrefix("Clear 7–9 AM and 4–6 PM.") == true)
     }
 
+    // Scenario: ride-notifications: 24/7 morning
+    @Test("24/7 morning")
+    func allTheTimeMorning() {
+        var scene = Self.sundayEvening
+        scene.profile = .defaults(named: "Night owl", style: .allTheTime)
+        #expect(Self.on.weekdays(for: scene.profile) == Set(1...7))
+        let planned = Self.plan(scene)
+        #expect(planned.map(\.fireDate) == [Scene.at(6, 30), Scene.at(day: 1, 6, 30), Scene.at(day: 2, 6, 30)])
+        #expect(planned.first?.title == "Ride today")
+        #expect(planned.first?.body == "Clear all day. Based on last night's forecast.")
+    }
+
     // Scenario: ride-notifications: Maybe morning
     @Test("Maybe morning")
     func maybeMorning() {
